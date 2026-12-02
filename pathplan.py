@@ -1,3 +1,5 @@
+import numpy as np
+
 position = np.array([0,0])
 heading = 0
 lookAheadDist = 50
@@ -31,7 +33,6 @@ def circleIntersection(currentPos, l1, l2, lookAheadDist):
     sol = np.array([])
     descriminant = np.power(lookAheadDist, 2) * np.power(dr, 2) - np.power(det, 2)
     if (descriminant > 0):
-        numSol = 2
         solx1 = (det * dy + np.sign(dy) * dx * np.sqrt(descriminant))/np.power(dr, 2)
         soly1 = (-det * dx + np.abs(dy) * np.sqrt(descriminant))/np.power(dr, 2)
         solx2 = (det * dy - np.sign(dy) * dx * np.sqrt(descriminant))/np.power(dr, 2)
@@ -58,5 +59,23 @@ def circleIntersection(currentPos, l1, l2, lookAheadDist):
     return numSol, sol
 
 def step(path, currentPos, heading, lookAheadDist, segmentIndex):
-    return 2
+    for i in range(segmentIndex , len(i)-1):
+        numSol, sol = circleIntersection(currentPos, path[i], path[i+1], lookAheadDist)
+        if (numSol == 0):
+            return None
+        elif (numSol == 1):
+            pt = sol
+        elif (numSol == 2):
+            dist0 = dist(sol[0], path[i+1])
+            dist1 = dist(sol[1], path[i+1])
+            if (dist0 < dist1):
+                pt = sol[0]
+            else:
+                pt = sol[1]
+        if (dist(pt, path[i+1]) < dist(currentPos, path[i+1])):
+            break
+        else:
+            segmentIndex += 1
+            continue
+    return pt
 # print(dist(np.array([2, 2]), np.array([5, 6])))
