@@ -78,7 +78,7 @@ def returnAngleDif(pt, heading):
 
 def purePursuitStep(path, currentPos, lookAheadDist, segmentIndex, heading):
     pt = updatePoint(path, currentPos, lookAheadDist, segmentIndex, heading)
-    return returnAngleDif(pt - currentPos, heading)
+    return pt, returnAngleDif(pt - currentPos, heading)
 
 # Animation settings use the same millimeter units as path and lookAheadDist.
 from matplotlib import animation
