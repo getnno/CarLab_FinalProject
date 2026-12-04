@@ -34,8 +34,12 @@ def on_message(client, userdata, message):
         raw_str = message.payload.decode('utf-8')
         data = json.loads(raw_str)
         # messages are loaded as dictionaries, then we can access.
-        x = data['position']['x']
-        y = data['position']['y']
+        tempx = data['position']['x']
+        tempy = data['position']['y']
+        if (tempx is not None and tempx==tempx):
+            x = tempx
+        if (tempy is not None and tempy == tempy):
+            y = tempy
         qual = data['position']['quality']
         # if message.topic == 'ep_mqtt/topic2':
         #     with open('/home/pi/mqtt_update.txt', 'a+') as f:
