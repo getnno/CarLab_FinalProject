@@ -48,7 +48,11 @@ def on_message(client, userdata, message):
         return
     node_id = message.topic.split('/')[2]
     currentPos = np.array([x, y], dtype = float)
-    heading = yaw_degrees(bno.game_quaternion)
+    try:
+        heading = yaw_degrees(bno.game_quaternion)
+    except Exception as e:
+        print("error with IMU: {}".format(e))
+        return
     pt, angle = purePursuitStep(path, currentPos, lookAheadDist, segmentIndex, heading)
     format_out = "node_id: {}, quality: {}, pos: ({}, {}, {}), pathPoint: ({}, {}), heading: {}, turn_angle: {}, segmentIndex: {};\n".format(node_id, qual, x, y, z, pt[0], pt[1], heading, angle, segmentIndex)
     print(format_out)
