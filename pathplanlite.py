@@ -2,8 +2,8 @@ import numpy as np
 
 position = np.array([0,0])
 heading = 0
-lookAheadDist = 500
-path = np.array([[0,0], [0,10000], [10000,10000], [10000,0]])
+lookAheadDist = 1
+path = np.array([[0,0], [0,5], [5,5], [5,0]])
 segmentIndex = 0
 
 def dist(p1, p2):
