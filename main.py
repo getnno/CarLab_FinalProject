@@ -6,8 +6,8 @@ import time
 import json
 from imu import yaw_setup, yaw_degrees
 
-path = np.array([])
-lookAheadDist = 100
+path = np.array([[0,0],[5,0],[5,5],[0,5]])
+lookAheadDist = 1
 segmentIndex = 0
 heading = 0
 
@@ -50,7 +50,7 @@ def on_message(client, userdata, message):
     currentPos = np.array([x, y])
     heading = yaw_degrees(bno.game_quaternion)
     pt, angle = purePursuitStep(path, currentPos, lookAheadDist, segmentIndex, heading)
-    format_out = "node_id: {}, quality: {}, pos: ({}, {}), pathPoint: ({}, {}), heading: {}, turn angle: {};\n".format(node_id, qual, x, y, pt[0], pt[1], heading, angle)
+    format_out = "node_id: {}, quality: {}, pos: ({}, {}), pathPoint: ({}, {}), heading: {}, turn angle: {}, segmentIndex: {};\n".format(node_id, qual, x, y, pt[0], pt[1], heading, angle, segmentIndex)
     print(format_out)
     ser.write(format_out.encode('utf-8'))
 
