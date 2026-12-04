@@ -1,4 +1,4 @@
-from pathplan import purePursuitStep
+from pathplanlite import purePursuitStep
 import numpy as np
 import paho.mqtt.client as mqtt
 import serial
