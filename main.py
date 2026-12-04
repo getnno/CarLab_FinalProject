@@ -36,10 +36,11 @@ def on_message(client, userdata, message):
         # messages are loaded as dictionaries, then we can access.
         tempx = data['position']['x']
         tempy = data['position']['y']
+        tempz = data['position']['z']
         if (tempx is not None and tempx==tempx):
             x = tempx
-        if (tempy is not None and tempy == tempy):
             y = tempy
+            z = tempz
         qual = data['position']['quality']
         # if message.topic == 'ep_mqtt/topic2':
         #     with open('/home/pi/mqtt_update.txt', 'a+') as f:
@@ -50,7 +51,8 @@ def on_message(client, userdata, message):
     currentPos = np.array([x, y])
     heading = yaw_degrees(bno.game_quaternion)
     pt, angle = purePursuitStep(path, currentPos, lookAheadDist, segmentIndex, heading)
-    format_out = "node_id: {}, quality: {}, pos: ({}, {}), pathPoint: ({}, {}), heading: {}, turn angle: {}, segmentIndex: {};\n".format(node_id, qual, x, y, pt[0], pt[1], heading, angle, segmentIndex)
+    format_out = "node_id: {}, quality: {}, pos: ({}, {}, {}), pathPoint: ({}, {}), heading: {}, turn angle: {}, segmentIndex: {};\n"
+    .format(node_id, qual, x, y, z, pt[0], pt[1], heading, angle, segmentIndex)
     print(format_out)
     ser.write(format_out.encode('utf-8'))
 
