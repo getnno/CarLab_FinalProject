@@ -44,8 +44,7 @@ def on_message(client, userdata, message):
 	node_id = message.topic.split('/')[2]
 	currentPos = np.array([x, y])
 	heading = yaw_degrees(bno.game_quaternion)
-	
-    pt, angle = purePursuitStep(path, currentPos, lookAheadDist, segmentIndex, heading)
+	pt, angle = purePursuitStep(path, currentPos, lookAheadDist, segmentIndex, heading)
     format_out = "node_id: {}, quality: {}, pos: ({}, {}), pathPoint: ({}, {}), heading: {}, turn angle: {};\n".format(node_id, qual, x, y, pt[0], pt[1], heading, angle)
     print(format_out)
     ser.write(format_out.encode('utf-8'))    
