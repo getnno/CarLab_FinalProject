@@ -34,9 +34,9 @@ def on_message(client, userdata, message):
         raw_str = message.payload.decode('utf-8')
         data = json.loads(raw_str)
         # messages are loaded as dictionaries, then we can access.
-        tempx = data['position']['x']
-        tempy = data['position']['y']
-        tempz = data['position']['z']
+        x = data['position']['x']
+        y = data['position']['y']
+        z = data['position']['z']
         qual = data['position']['quality']
         if not (np.isfinite(tempx) and np.isfinite(tempy)):
             return
