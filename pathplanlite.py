@@ -1,5 +1,4 @@
 import numpy as np
-import matplotlib.pyplot as plt
 
 position = np.array([0,0])
 heading = 0

@@ -1,0 +1,19 @@
+import time
+from adafruit_extended_bus import ExtendedI2C as I2C
+from adafruit_bno08x.i2c import BNO08X_I2C
+from adafruit_bno08x import BNO_REPORT_GAME_ROTATION_VECTOR
+
+i2c = I2C(3)
+bno = BNO08X_I2C(i2c)
+bno.enable_feature(BNO_REPORT_GAME_ROTATION_VECTOR)
+
+def yaw_degrees(q):
+	x, y, z, w = q # library returns (i, j, k, real)
+	return math.degrees(math.atan2(2*w*z + x*y), 1-2*(y*y+z*z))) 
+
+while True:
+	time.sleep(0.5)
+	output = {yaw_degrees(bno.gamequaternion): 7.2f}
+	# x, y, z = bno.gyro
+	# print("X: {} Y: {} Z: {}".format(x, y, z))
+	print(f"Heading: {yaw_degrees(bno.game_quaternion):7.2f} deg")		#Quaternion rep current rotation vector expressed as quaternion with no specific reference for heading, while roll and pitch are referenced against gravity.
