@@ -12,7 +12,7 @@ segmentIndex = 0
 heading = 0
 
 # pyserial setup copied from Gemini
-ser = serial.Serial("/dev/ttyAMA0", 115200, timeout=1, write_timeout=1, rtscts=False, dsrdtr=False, xonxoff=False)
+ser = serial.Serial("/dev/ttyACM0", 115200, timeout=1, write_timeout=1, rtscts=False, dsrdtr=False, xonxoff=False)
 time.sleep(2)
 
 # IMU setup
