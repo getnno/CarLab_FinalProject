@@ -34,19 +34,20 @@ def on_message(client, userdata, message):
         raw_str = message.payload.decode('utf-8')
         data = json.loads(raw_str)
         # messages are loaded as dictionaries, then we can access.
-        x = data['position']['x']
-        y = data['position']['y']
-        z = data['position']['z']
+        x = float(data['position']['x'])
+        y = float(data['position']['y'])
+        z = float(data['position']['z'])
         qual = data['position']['quality']
-        if not (np.isfinite(tempx) and np.isfinite(tempy)):
+        if not (np.isfinite(x) and np.isfinite(y)):
             return
         # if message.topic == 'ep_mqtt/topic2':
         #     with open('/home/pi/mqtt_update.txt', 'a+') as f:
         #         f.write("received topic2")
     except Exception as e:
         print("Error formatting: {}".format(e))
+        return
     node_id = message.topic.split('/')[2]
-    currentPos = np.array([x, y])
+    currentPos = np.array([x, y], dtype = float)
     heading = yaw_degrees(bno.game_quaternion)
     pt, angle = purePursuitStep(path, currentPos, lookAheadDist, segmentIndex, heading)
     format_out = "node_id: {}, quality: {}, pos: ({}, {}, {}), pathPoint: ({}, {}), heading: {}, turn angle: {}, segmentIndex: {};\n".format(node_id, qual, x, y, z, pt[0], pt[1], heading, angle, segmentIndex)
