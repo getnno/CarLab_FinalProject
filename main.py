@@ -37,11 +37,9 @@ def on_message(client, userdata, message):
         tempx = data['position']['x']
         tempy = data['position']['y']
         tempz = data['position']['z']
-        if (tempx is not None and tempx==tempx):
-            x = tempx
-            y = tempy
-            z = tempz
         qual = data['position']['quality']
+        if not (np.isfinite(tempx) and np.isfinite(tempy)):
+            return
         # if message.topic == 'ep_mqtt/topic2':
         #     with open('/home/pi/mqtt_update.txt', 'a+') as f:
         #         f.write("received topic2")
