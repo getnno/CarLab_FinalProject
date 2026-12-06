@@ -73,14 +73,15 @@ def on_message(client, userdata, message):
         segmentIndex = segIndex
     if dist(currentPos, pt) < resetDist:
         print("Path finished, waiting for reset command...")
-        c = ser.read().decode('utf-8')
-        if (c == 'r'):
-            print("Resetting path")
-            ser.write("Resetting path\n".encode('utf-8'))
-            segmentIndex = 0
-            return
-        else:
-            print("Ignoring command: {}".format(c))
+        if ser.in_waiting > 0:
+            c = ser.read().decode('utf-8', errors='replace')
+            if c == 'r':
+                print("Resetting path")
+                ser.write("Resetting path\n".encode('utf-8'))
+                segmentIndex = 0
+                return
+            else:
+                print("Ignoring command: {}".format(c))
     format_out = "node_id: {}, quality: {}, pos: ({}, {}, {}), pathPoint: ({}, {}), heading: {}, turn_angle: {}, segmentIndex: {};\n".format(node_id, qual, x, y, z, pt[0], pt[1], heading, angle, segmentIndex)
     print(format_out)
     ser.write(format_out.encode('utf-8'))
