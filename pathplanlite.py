@@ -67,8 +67,7 @@ def updatePoint(path, currentPos, lookAheadDist, segmentIndex, heading=None):
         if heading is not None and np.dot(pt - currentPos, forward) < -1e-9:
             continue # if we have a negative dot product (that is, the point is behind the car), reject point
         if dist(pt, path[i+1]) < dist(currentPos, path[i+1]):
-            segmentIndex = i
-            return pt # return the point if it is closer to the end of the path than our car is, if not, check the next segment
+            return pt, i # return the point if it is closer to the end of the path than our car is, if not, check the next segment
 
     return np.asarray(path[min(start_index + 1, len(path) - 1)], dtype=float) # as a fallback, return the endpoint of the next segment or the endpoint of the path if at the end
 
@@ -77,5 +76,5 @@ def returnAngleDif(pt, heading):
     return (bearing - heading + 180) % 360 - 180
 
 def purePursuitStep(path, currentPos, lookAheadDist, segmentIndex, heading):
-    pt = updatePoint(path, currentPos, lookAheadDist, segmentIndex, heading)
-    return pt, returnAngleDif(pt - currentPos, heading)
+    pt, i = updatePoint(path, currentPos, lookAheadDist, segmentIndex, heading)
+    return pt, returnAngleDif(pt - currentPos, heading), i
