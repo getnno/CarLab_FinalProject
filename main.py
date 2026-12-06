@@ -41,6 +41,7 @@ def on_message(client, userdata, message):
         z = float(data['position']['z'])
         qual = data['position']['quality']
         if not (np.isfinite(x) and np.isfinite(y)):
+            print("Ignoring message with non-finite coordinates: x={}, y={}".format(x, y), flush=True)
             return
         # if message.topic == 'ep_mqtt/topic2':
         #     with open('/home/pi/mqtt_update.txt', 'a+') as f:
