@@ -6,8 +6,8 @@ import time
 import json
 from imu import yaw_setup, yaw_degrees
 
-path = np.array([[0,0],[5,0],[5,5],[0,5], [0,0]])
-lookAheadDist = 1.5
+path = np.array([[0,1],[5,1],[5,1],[0,1], [0,1]])
+lookAheadDist = 1
 segmentIndex = 0
 heading = 0
 
@@ -76,6 +76,7 @@ def on_message(client, userdata, message):
         c = ser.read().decode('utf-8')
         if (c == 'r'):
             print("Resetting path")
+            ser.write("Resetting path\n".encode('utf-8'))
             segmentIndex = 0
             return
         else:
