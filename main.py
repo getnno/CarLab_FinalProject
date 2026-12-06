@@ -11,7 +11,7 @@ lookAheadDist = 1
 segmentIndex = 0
 heading = 0
 
-resetDist = 1
+resetDist = 3
 
 # pyserial setup copied from Gemini
 ser = serial.Serial("/dev/ttyACM0", 115200, timeout=1, write_timeout=30, rtscts=False, dsrdtr=False, xonxoff=False)
@@ -39,10 +39,16 @@ def on_connect(client, userdata, flags, rc):
 
 
 def on_message(client, userdata, message):
-    global segmentIndex
-
+    # 1. Always check for a PSoC reset signal regardless of car position (section written by Gemini)
+    if ser.in_waiting > 0:
+        incoming = ser.read(ser.in_waiting).decode('utf-8', errors='replace')
+        if 'r' in incoming:
+            print("Resetting path to segment 0", flush=True)
+            ser.write("MSG: Resetting path\n".encode('utf-8'))
+            segmentIndex = 0
     # formatting code copied from Gemini
     print("got message on {}".format(message.topic), flush=True)
+    
     try:
         raw_str = message.payload.decode('utf-8')
         data = json.loads(raw_str)
@@ -71,7 +77,7 @@ def on_message(client, userdata, message):
     pt, angle, segIndex = purePursuitStep(path, currentPos, lookAheadDist, segmentIndex, heading)
     if (segIndex is not None):
         segmentIndex = segIndex
-    if dist(currentPos, path[-1]) < resetDist:
+    if segmentIndex >= len(path) - 1 and dist(currentPos, path[-1]) < resetDist:
         print("Path finished, waiting for reset command...")
         if ser.in_waiting > 0:
             c = ser.read().decode('utf-8', errors='replace')
@@ -82,6 +88,10 @@ def on_message(client, userdata, message):
                 return
             else:
                 print("Ignoring command: {}".format(c))
+    if segmentIndex >= len(path) - 1 and dist(currentPos, path[-1]) < resetDist:
+        str = "Path finished, waiting for reset command..."
+        print(str, flush=True)
+        ser.write(str.encode('utf-8'))
     format_out = "node_id: {}, quality: {}, pos: ({}, {}, {}), pathPoint: ({}, {}), heading: {}, turn_angle: {}, segmentIndex: {};\n".format(node_id, qual, x, y, z, pt[0], pt[1], heading, angle, segmentIndex)
     print(format_out)
     ser.write(format_out.encode('utf-8'))
