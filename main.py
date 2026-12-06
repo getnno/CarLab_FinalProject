@@ -6,7 +6,7 @@ import time
 import json
 from imu import yaw_setup, yaw_degrees
 
-path = np.array([[0,1],[5,1],[5,1],[0,1], [0,1]])
+path = np.array([[0,1],[5,1],[5,1],[0,1]])
 lookAheadDist = 1
 segmentIndex = 0
 heading = 0
@@ -71,7 +71,7 @@ def on_message(client, userdata, message):
     pt, angle, segIndex = purePursuitStep(path, currentPos, lookAheadDist, segmentIndex, heading)
     if (segIndex is not None):
         segmentIndex = segIndex
-    if dist(currentPos, pt) < resetDist:
+    if dist(currentPos, path[-1]) < resetDist:
         print("Path finished, waiting for reset command...")
         if ser.in_waiting > 0:
             c = ser.read().decode('utf-8', errors='replace')
