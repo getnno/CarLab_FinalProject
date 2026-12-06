@@ -28,6 +28,8 @@ def on_connect(client, userdata, flags, rc):
 
 
 def on_message(client, userdata, message):
+    global segmentIndex
+
     # formatting code copied from Gemini
     print("got message on {}".format(message.topic), flush=True)
     try:

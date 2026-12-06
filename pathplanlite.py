@@ -1,10 +1,10 @@
 import numpy as np
 
-position = np.array([0,0])
-heading = 0
-lookAheadDist = 2.5
-path = np.array([[0,0], [0,5], [5,5], [5,0]])
-segmentIndex = 0
+# position = np.array([0,0])
+# heading = 0
+# lookAheadDist = 2.5
+# path = np.array([[0,0], [0,5], [5,5], [5,0]])
+# segmentIndex = 0
 
 def dist(p1, p2):
     return np.linalg.norm(p1-p2)
@@ -51,7 +51,8 @@ def circleIntersection(currentPos, l1, l2, lookAheadDist):
 
 def updatePoint(path, currentPos, lookAheadDist, segmentIndex, heading=None):
     if len(path) < 2:
-        return np.asarray(path[0], dtype=float) if len(path) else None
+        point = np.asarray(path[0], dtype=float) if len(path) else None
+        return point, 0
 
     start_index = min(max(int(segmentIndex), 0), len(path) - 2)
     if heading is not None:
@@ -69,7 +70,7 @@ def updatePoint(path, currentPos, lookAheadDist, segmentIndex, heading=None):
         if dist(pt, path[i+1]) < dist(currentPos, path[i+1]):
             return pt, i # return the point if it is closer to the end of the path than our car is, if not, check the next segment
 
-    return np.asarray(path[min(start_index + 1, len(path) - 1)], dtype=float) # as a fallback, return the endpoint of the next segment or the endpoint of the path if at the end
+    return np.asarray(path[min(start_index + 1, len(path) - 1)], dtype=float), start_index # as a fallback, return the endpoint of the next segment or the endpoint of the path if at the end
 
 def returnAngleDif(pt, heading):
     bearing = np.degrees(np.arctan2(pt[1], pt[0]))
