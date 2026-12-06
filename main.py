@@ -14,7 +14,7 @@ heading = 0
 resetDist = 1
 
 # pyserial setup copied from Gemini
-ser = serial.Serial("/dev/ttyACM1", 115200, timeout=1, write_timeout=30, rtscts=False, dsrdtr=False, xonxoff=False)
+ser = serial.Serial("/dev/ttyACM0", 115200, timeout=1, write_timeout=30, rtscts=False, dsrdtr=False, xonxoff=False)
 time.sleep(2)
 
 
