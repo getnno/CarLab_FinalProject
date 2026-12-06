@@ -11,6 +11,8 @@ lookAheadDist = 2.5
 segmentIndex = 0
 heading = 0
 
+resetDist = 1
+
 # pyserial setup copied from Gemini
 ser = serial.Serial("/dev/ttyACM0", 115200, timeout=1, write_timeout=30, rtscts=False, dsrdtr=False, xonxoff=False)
 time.sleep(2)
@@ -59,6 +61,15 @@ def on_message(client, userdata, message):
     pt, angle, segIndex = purePursuitStep(path, currentPos, lookAheadDist, segmentIndex, heading)
     if (segIndex is not None):
         segmentIndex = segIndex
+    if dist(currentPos, pt) < resetDist:
+        print("Path finished, waiting for reset command...")
+        c = ser.read().decode('utf-8')
+        if (c == 'r'):
+            print("Resetting path")
+            segmentIndex = 0
+            return
+        else:
+            print("Ignoring command: {}".format(c))
     format_out = "node_id: {}, quality: {}, pos: ({}, {}, {}), pathPoint: ({}, {}), heading: {}, turn_angle: {}, segmentIndex: {};\n".format(node_id, qual, x, y, z, pt[0], pt[1], heading, angle, segmentIndex)
     print(format_out)
     ser.write(format_out.encode('utf-8'))
