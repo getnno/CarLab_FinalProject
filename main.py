@@ -6,7 +6,7 @@ import time
 import json
 from imu import yaw_setup, yaw_degrees
 
-path = np.array([[5,5],[0,5],[0,1.5],[5,1.5], [5,5]])
+path = np.array([[5,5],[0,5],[0,1.5],[5,1.5]])
 lookAheadDist = 1
 segmentIndex = 0
 heading = 0
