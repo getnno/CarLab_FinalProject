@@ -11,7 +11,7 @@ lookAheadDist = 1
 segmentIndex = 0
 heading = 0
 
-resetDist = 3
+resetDist = 1.5
 
 # pyserial setup copied from Gemini
 ser = serial.Serial("/dev/ttyACM0", 115200, timeout=1, write_timeout=30, rtscts=False, dsrdtr=False, xonxoff=False)
@@ -27,7 +27,7 @@ def on_connect(client, userdata, flags, rc):
     client.subscribe([("dwm/node/+/uplink/location", 1)])
     print('waiting for enable signal from PSoC...')
     while (True):
-        c = ser.read().decode('utf-8')
+        c = ser.read().decode('utf-8', errors = 'replace')
         if (c == 'r'):
             print("Starting path")
             segmentIndex = 0
@@ -39,6 +39,8 @@ def on_connect(client, userdata, flags, rc):
 
 
 def on_message(client, userdata, message):
+    global segmentIndex
+
     # 1. Always check for a PSoC reset signal regardless of car position (section written by Gemini)
     if ser.in_waiting > 0:
         incoming = ser.read(ser.in_waiting).decode('utf-8', errors='replace')
@@ -77,11 +79,11 @@ def on_message(client, userdata, message):
     pt, angle, segIndex = purePursuitStep(path, currentPos, lookAheadDist, segmentIndex, heading)
     if (segIndex is not None):
         segmentIndex = segIndex
-        
+
     if segmentIndex >= len(path) - 1 and dist(currentPos, path[-1]) < resetDist:
-        str = "Path finished, waiting for reset command..."
-        print(str, flush=True)
-        ser.write(str.encode('utf-8'))
+        temp_str = "Path finished, waiting for reset command\n"
+        print(temp_str, flush=True)
+        ser.write(temp_str.encode('utf-8'))
     format_out = "node_id: {}, quality: {}, pos: ({}, {}, {}), pathPoint: ({}, {}), heading: {}, turn_angle: {}, segmentIndex: {};\n".format(node_id, qual, x, y, z, pt[0], pt[1], heading, angle, segmentIndex)
     print(format_out)
     ser.write(format_out.encode('utf-8'))
