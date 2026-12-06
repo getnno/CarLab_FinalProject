@@ -1,4 +1,4 @@
-from pathplanlite import purePursuitStep
+from pathplanlite import purePursuitStep, dist
 import numpy as np
 import paho.mqtt.client as mqtt
 import serial
@@ -27,6 +27,15 @@ def on_connect(client, userdata, flags, rc):
     # Subscribing in on_connect() means that if we lose the connection and
     # reconnect then subscriptions will be renewed.
     client.subscribe([("dwm/node/+/uplink/location", 1)])
+    print('waiting for enable signal from PSoC...')
+    while (True):
+        c = ser.read().decode('utf-8')
+        if (c == 'r'):
+            print("Starting path")
+            segmentIndex = 0
+            break
+        else:
+            print("Ignoring command: {}".format(c))
 
 
 def on_message(client, userdata, message):
