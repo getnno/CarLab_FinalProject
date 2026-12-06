@@ -19,7 +19,7 @@ time.sleep(2)
 
 
 def on_connect(client, userdata, flags, rc):
-    global bno
+    global bno, segmentIndex
     print("Connected with result code " + str(rc))
 
     # Subscribing in on_connect() means that if we lose the connection and
@@ -59,6 +59,7 @@ def on_message(client, userdata, message):
         #         f.write("received topic2")
     except Exception as e:
         print("Error formatting: {}".format(e))
+        ser.write("Error formatting: {}\n".format(e).encode('utf-8'))
         return
     node_id = message.topic.split('/')[2]
     currentPos = np.array([x, y], dtype = float)
