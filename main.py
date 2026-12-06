@@ -48,7 +48,7 @@ def on_message(client, userdata, message):
             segmentIndex = 0
     # formatting code copied from Gemini
     print("got message on {}".format(message.topic), flush=True)
-    
+
     try:
         raw_str = message.payload.decode('utf-8')
         data = json.loads(raw_str)
@@ -77,17 +77,7 @@ def on_message(client, userdata, message):
     pt, angle, segIndex = purePursuitStep(path, currentPos, lookAheadDist, segmentIndex, heading)
     if (segIndex is not None):
         segmentIndex = segIndex
-    if segmentIndex >= len(path) - 1 and dist(currentPos, path[-1]) < resetDist:
-        print("Path finished, waiting for reset command...")
-        if ser.in_waiting > 0:
-            c = ser.read().decode('utf-8', errors='replace')
-            if c == 'r':
-                print("Resetting path")
-                ser.write("Resetting path\n".encode('utf-8'))
-                segmentIndex = 0
-                return
-            else:
-                print("Ignoring command: {}".format(c))
+        
     if segmentIndex >= len(path) - 1 and dist(currentPos, path[-1]) < resetDist:
         str = "Path finished, waiting for reset command..."
         print(str, flush=True)
