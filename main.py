@@ -17,9 +17,6 @@ resetDist = 1
 ser = serial.Serial("/dev/ttyACM0", 115200, timeout=1, write_timeout=30, rtscts=False, dsrdtr=False, xonxoff=False)
 time.sleep(2)
 
-# IMU setup
-bno = yaw_setup()
-
 
 def on_connect(client, userdata, flags, rc):
     print("Connected with result code " + str(rc))
@@ -33,6 +30,8 @@ def on_connect(client, userdata, flags, rc):
         if (c == 'r'):
             print("Starting path")
             segmentIndex = 0
+            # IMU setup
+            bno = yaw_setup()
             break
         else:
             print("Ignoring command: {}".format(c))
