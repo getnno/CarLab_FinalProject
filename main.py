@@ -6,7 +6,7 @@ import time
 import json
 from imu import yaw_setup, yaw_degrees
 
-path = np.array([[0,1],[5,1],[5,1],[0,1]])
+path = np.array([[5,5],[0,5],[0,1.5],[5,1.5], [5,5]])
 lookAheadDist = 1
 segmentIndex = 0
 heading = 0
@@ -14,7 +14,7 @@ heading = 0
 resetDist = 1
 
 # pyserial setup copied from Gemini
-ser = serial.Serial("/dev/ttyACM0", 115200, timeout=1, write_timeout=30, rtscts=False, dsrdtr=False, xonxoff=False)
+ser = serial.Serial("/dev/ttyACM1", 115200, timeout=1, write_timeout=30, rtscts=False, dsrdtr=False, xonxoff=False)
 time.sleep(2)
 
 
