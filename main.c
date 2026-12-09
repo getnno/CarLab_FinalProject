@@ -84,6 +84,7 @@ int main(void)
     float turn_angle = 0.0f;
     float ptX = 0.0f;
     float ptY = 0.0f;
+    float lookAhead = 0.0f;
     
     float motor_bias = 720;
     float motor_duty = 0.0f;
@@ -138,12 +139,15 @@ int main(void)
                             motor_bias = setVal(c);
                             sprintf(output, "value actually set: %f \r\n", motor_bias);
                             break;
+                        case 'l':
+                            lookAhead = setVal(c);
+                            sprintf(output, "value actually set: %f \r\n", lookAhead);
                         default:
                             sprintf(output, "Command is wrong \r\n");
                             break;
                     }
                     UART_PutString(output);
-                    sprintf(output, "Final values: Servo Bias = %f, Servo Kp = %f, Motor Bias = %f\r\n", servo_bias, servo_KP, motor_bias);
+                    sprintf(output, "Final values: Servo Bias = %f, Servo Kp = %f, Motor Bias = %f, lookAhead=%f\r\n", servo_bias, servo_KP, motor_bias, lookAhead);
                     UART_PutString(output);
                 }
             }

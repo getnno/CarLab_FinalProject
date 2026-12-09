@@ -7,7 +7,7 @@ import json
 from imu import yaw_setup, yaw_degrees
 
 path = np.array([[5,5],[0,5],[0,1.5],[5,1.5]])
-lookAheadDist = 1
+lookAheadDist = 2
 heading = 0
 
 resetDist = 1.5
@@ -25,8 +25,7 @@ def checkMessage():
         if 'r' in incoming:
             print("Resetting path to segment 0", flush=True)
             ser.write("MSG: Resetting path\n".encode('utf-8'))
-            pathPlan.reset()
-
+            pathPlan.reset()            
 
 def on_connect(client, userdata, flags, rc):
     global bno
