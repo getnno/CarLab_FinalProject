@@ -1,4 +1,4 @@
-from pathplanlite import pathPlanLite, dist
+from pathplanlite import pathPlanLite
 import numpy as np
 import paho.mqtt.client as mqtt
 import serial
@@ -82,10 +82,6 @@ def on_message(client, userdata, message):
         return
     pt, angle, _ = pathPlan.purePursuitStep(currentPos, heading)
 
-    if pathPlan.segmentIndex >= len(path) - 2 and dist(currentPos, path[-1]) < pathPlan.resetDist:
-        if (mode == 'loop'):
-            pathPlan.reset()
-            pt, angle, _ = pathPlan.purePursuitStep(currentPos, heading)
     format_out = "node_id: {}, quality: {}, pos: ({}, {}, {}), pathPoint: ({}, {}), heading: {}, turn_angle: {}, segmentIndex: {};\n".format(node_id, qual, x, y, z, pt[0], pt[1], heading, angle, pathPlan.segmentIndex)
     print(format_out)
     ser.write(format_out.encode('utf-8'))

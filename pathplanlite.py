@@ -107,6 +107,14 @@ class pathPlanLite:
         if len(self.path) == 0:
             return None, 0, self.segmentIndex
 
+        if (
+            self.mode == "loop"
+            and not self.waitingForStart
+            and self.segmentIndex >= len(self.path) - 2
+            and dist(currentPos, self.path[-1]) <= self.resetDist
+        ):
+            self.reset()
+
         if self.waitingForStart:
             point = self.path[0]
             angle = returnAngleDif(point - currentPos, heading)
