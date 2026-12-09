@@ -1,23 +1,19 @@
 import numpy as np
 
-# position = np.array([0,0])
-# heading = 0
-# lookAheadDist = 2.5
-# path = np.array([[0,0], [0,5], [5,5], [5,0]])
-# segmentIndex = 0
 
 def dist(p1, p2):
-    return np.linalg.norm(p1-p2)
+    return np.linalg.norm(p1 - p2)
+
 
 def checkPoint(point, l1, l2):
     minX = np.min([l1[0], l2[0]])
     maxX = np.max([l1[0], l2[0]])
     minY = np.min([l1[1], l2[1]])
     maxY = np.max([l1[1], l2[1]])
-    if (point[0] >= minX and point[0] <= maxX and point[1] >= minY and point[1] <= maxY):
+    if minX <= point[0] <= maxX and minY <= point[1] <= maxY:
         return point
-    else:
-        return None
+    return None
+
 
 def circleIntersection(currentPos, l1, l2, lookAheadDist):
     segment = l2 - l1
@@ -25,11 +21,11 @@ def circleIntersection(currentPos, l1, l2, lookAheadDist):
     if a == 0:
         return 0, []
 
-    offset = l1 - currentPos #vector from car to first point on segment
+    offset = l1 - currentPos
     b = 2 * np.dot(offset, segment)
     c = np.dot(offset, offset) - lookAheadDist**2
     discriminant = b**2 - 4 * a * c
-    tolerance = np.finfo(float).eps * max(b**2, abs(4 * a * c), 1.0) * 16 #builds in tolerance in case we get tiny negative values
+    tolerance = np.finfo(float).eps * max(b**2, abs(4 * a * c), 1.0) * 16
     if discriminant < -tolerance:
         return 0, []
 
@@ -49,6 +45,7 @@ def circleIntersection(currentPos, l1, l2, lookAheadDist):
 
     return len(solutions), solutions
 
+
 def updatePoint(path, currentPos, lookAheadDist, segmentIndex, heading=None):
     if len(path) < 2:
         point = np.asarray(path[0], dtype=float) if len(path) else None
@@ -60,22 +57,70 @@ def updatePoint(path, currentPos, lookAheadDist, segmentIndex, heading=None):
         forward = np.array([np.cos(heading_radians), np.sin(heading_radians)])
 
     for i in range(start_index, len(path) - 1):
-        numSol, sol = circleIntersection(currentPos, path[i], path[i+1], lookAheadDist)
+        numSol, solutions = circleIntersection(
+            currentPos, path[i], path[i + 1], lookAheadDist
+        )
         if numSol == 0:
             continue
 
-        pt = min(sol, key=lambda point: dist(point, path[i+1])) #if there are 2 solutions, select the one closest to the end of the path
-        if heading is not None and np.dot(pt - currentPos, forward) < -1e-9:
-            continue # if we have a negative dot product (that is, the point is behind the car), reject point
-        if dist(pt, path[i+1]) < dist(currentPos, path[i+1]):
-            return pt, i # return the point if it is closer to the end of the path than our car is, if not, check the next segment
+        point = min(solutions, key=lambda candidate: dist(candidate, path[i + 1]))
+        if heading is not None and np.dot(point - currentPos, forward) < -1e-9:
+            continue
+        if dist(point, path[i + 1]) < dist(currentPos, path[i + 1]):
+            return point, i
 
-    return np.asarray(path[min(start_index + 1, len(path) - 1)], dtype=float), start_index # as a fallback, return the endpoint of the next segment or the endpoint of the path if at the end
+    fallback_index = min(start_index + 1, len(path) - 1)
+    return np.asarray(path[fallback_index], dtype=float), start_index
 
-def returnAngleDif(pt, heading):
-    bearing = np.degrees(np.arctan2(pt[1], pt[0]))
+
+def returnAngleDif(point, heading):
+    bearing = np.degrees(np.arctan2(point[1], point[0]))
     return (bearing - heading + 180) % 360 - 180
 
+
 def purePursuitStep(path, currentPos, lookAheadDist, segmentIndex, heading):
-    pt, i = updatePoint(path, currentPos, lookAheadDist, segmentIndex, heading)
-    return pt, returnAngleDif(pt - currentPos, heading), i
+    point, index = updatePoint(path, currentPos, lookAheadDist, segmentIndex, heading)
+    return point, returnAngleDif(point - currentPos, heading), index
+
+
+class pathPlanLite:
+    def __init__(self, path, lookAheadDist, heading, mode, resetDist=1.5):
+        self.path = np.asarray(path, dtype=float)
+        self.lookAheadDist = lookAheadDist
+        self.heading = heading
+        self.mode = mode
+        self.resetDist = resetDist
+        self.segmentIndex = 0
+        self.waitingForStart = False
+
+    def reset(self):
+        self.segmentIndex = 0
+        self.waitingForStart = True
+
+    def purePursuitStep(self, currentPos, heading=None):
+        currentPos = np.asarray(currentPos, dtype=float)
+        if heading is None:
+            heading = self.heading
+        else:
+            self.heading = heading
+
+        if len(self.path) == 0:
+            return None, 0, self.segmentIndex
+
+        if self.waitingForStart:
+            point = self.path[0]
+            angle = returnAngleDif(point - currentPos, heading)
+            if dist(currentPos, point) <= self.resetDist:
+                self.waitingForStart = False
+                self.segmentIndex = 0
+            return point, angle, self.segmentIndex
+
+        point, index = updatePoint(
+            self.path,
+            currentPos,
+            self.lookAheadDist,
+            self.segmentIndex,
+            heading,
+        )
+        self.segmentIndex = index
+        return point, returnAngleDif(point - currentPos, heading), index
