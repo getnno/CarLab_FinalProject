@@ -148,6 +148,7 @@ class pathPlanLite:
         if (dist(currentPos, targetPos) <= self.resetDist):
             self.completed = True
         else:
-            self.reset()
+            self.completed = False
+        self.waitingForStart = True
         self.segmentIndex = 0
         return targetPos, returnAngleDif(targetPos - currentPos, heading)

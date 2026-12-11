@@ -102,18 +102,21 @@ def on_message(client, userdata, message):
     except Exception as e:
         print("error with IMU: {}".format(e))
         return
+
     if (pathPlan.currentPos is None):
         print("Waiting for  car position to be available...")
         return
     elif (pathPlan.mode == "follow" and pathPlan.tagPos is None):
         print("Waiting for tag position to be available...")
         return
+
     if (pathPlan.mode == "once" or pathPlan.mode == "loop"):
         pt, angle, _ = pathPlan.purePursuitStep(pathPlan.currentPos, heading)
         print("once or loop!")
     elif (pathPlan.mode == "follow"):
         pt, angle = pathPlan.followStep(pathPlan.currentPos, pathPlan.tagPos, heading)
         print("follow step!")
+
     if (pathPlan.completed):
         pathPlan.mode = 'stop'
         pt = [0,0]
