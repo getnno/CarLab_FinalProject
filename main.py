@@ -92,8 +92,8 @@ def on_message(client, userdata, message):
         print("Error formatting: {}".format(e))
         ser.write("Error formatting: {}\n".format(e).encode('utf-8'))
         return
-    node_id = (int)(message.topic.split('/')[2])
-    if node_id == car_id:
+    node_id = message.topic.split('/')[2]
+    if node_id == str(car_id):
         pathPlan.currentPos = np.array([x, y], dtype = float)
     else:
         pathPlan.tagPos = np.array([x, y], dtype = float)

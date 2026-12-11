@@ -78,7 +78,7 @@ int main(void)
     // we set mode to a char through a series of if statements below
 
     uint8 lineIndex = 0;
-    int nodeId = 0;
+    char nodeId[16] = "";
     float posX = 0.0f;
     float posY = 0.0f;
     float posZ = 0.0f;
@@ -206,13 +206,12 @@ int main(void)
                         }
                         else if (c == '\n'){
                             lineBuf[lineIndex] = '\0';
-                            int n = sscanf(lineBuf, "mode: %9[^,], node_id: %d, quality: %d, pos: (%f, %f, %f), pathPoint: (%f, %f), heading: %f, turn_angle: %f, segmentIndex: %d;",
-                                mode, &nodeId, &qual, &posX, &posY, &posZ, &ptX, &ptY, &heading, &turn_angle, &segmentIndex);
+                            int n = sscanf(lineBuf, "mode: %9[^,], node_id: %15[^,], quality: %d, pos: (%f, %f, %f), pathPoint: (%f, %f), heading: %f, turn_angle: %f, segmentIndex: %d;",
+                                mode, nodeId, &qual, &posX, &posY, &posZ, &ptX, &ptY, &heading, &turn_angle, &segmentIndex);
                             if (n == 11)
                             {
                                 uint8 tempSegmentIndex = (uint8)segmentIndex;
-                                uint8 tempNodeId = (uint8)nodeId;
-                                snprintf(output, sizeof(output), "mode: %s, node_id: %d, quality: %d, pos: (%.3f, %.3f), pathPoint: (%.3f, %.3f), heading: %.3f, turn_angle: %.3f, segmentIndex: %d; \r\n", mode, tempNodeId, qual, posX, posY, ptX, ptY, heading, turn_angle, tempSegmentIndex);
+                                snprintf(output, sizeof(output), "mode: %s, node_id: %s, quality: %d, pos: (%.3f, %.3f), pathPoint: (%.3f, %.3f), heading: %.3f, turn_angle: %.3f, segmentIndex: %d; \r\n", mode, nodeId, qual, posX, posY, ptX, ptY, heading, turn_angle, tempSegmentIndex);
                                 UART_PutString(output);
                                 if (strcmp(mode, "stop") == 0){
                                     state = 0; // kill the car if ordered to by the Rpi
