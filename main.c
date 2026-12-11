@@ -11,6 +11,7 @@
 */
 #include "project.h"
 #include <stdio.h>
+#include <string.h>
 
 #define USB_BUF_SIZE  64 // the max bytes that the USB can take is 64 at a time
 #define LINE_BUF_SIZE 256 // but we want lines to potentially be longer (so we'd just load two USB buffers)
@@ -72,7 +73,10 @@ int main(void)
     char lineBuf[LINE_BUF_SIZE];
     uint8 usbBuf[USB_BUF_SIZE]; // we need to first load our USB messages as uints, then we convert to char
     char output[300];
-    
+    char mode[10] = "loop";
+    float modeSet = 0.0f; // this is a float to allow us to use the same float function setVal
+    // we set mode to a char through a series of if statements below
+
     uint8 lineIndex = 0;
     int nodeId = 0;
     float posX = 0.0f;
@@ -85,7 +89,7 @@ int main(void)
     float ptX = 0.0f;
     float ptY = 0.0f;
     float lookAhead = 0.0f;
-    
+
     float motor_bias = 720;
     float motor_duty = 0.0f;
     float servo_bias = 1360;
@@ -139,12 +143,29 @@ int main(void)
                             motor_bias = setVal(c);
                             sprintf(output, "value actually set: %f \r\n", motor_bias);
                             break;
-                        case 'l':
+                        case 'd':
                             lookAhead = setVal(c);
                             sprintf(output, "value actually set: %f \r\n", lookAhead);
                             UART_PutString(output);
-                            sprintf(output, "l %f,\r\n", lookAhead);
+                            sprintf(output, "d %f,\r\n", lookAhead);
                             USBUART_PutString(output);
+                            break;
+                        case 'm':
+                            modeSet = setVal(c);
+                            if (modeSet == 0){
+                                snprintf(mode, sizeof(mode), "loop");
+                            }
+                            else if (modeSet == 1){
+                                snprintf(mode, sizeof(mode), "once");
+                            }
+                            else if (modeSet == 2){
+                                snprintf(mode, sizeof(mode), "follow");
+                            }
+                            sprintf(output, "value actually set: %s \r\n", mode);
+                            UART_PutString(output);
+                            sprintf(output, "m %s,\r\n", mode);
+                            USBUART_PutString(output);
+                            break;
                         default:
                             sprintf(output, "Command is wrong \r\n");
                             break;
@@ -185,14 +206,17 @@ int main(void)
                         }
                         else if (c == '\n'){
                             lineBuf[lineIndex] = '\0';
-                            int n = sscanf(lineBuf, "node_id: %d, quality: %d, pos: (%f, %f, %f), pathPoint: (%f, %f), heading: %f, turn_angle: %f, segmentIndex: %d;",
-                                &nodeId, &qual, &posX, &posY, &posZ, &ptX, &ptY, &heading, &turn_angle, &segmentIndex);
-                            if (n == 10)
+                            int n = sscanf(lineBuf, "mode: %9[^,], node_id: %d, quality: %d, pos: (%f, %f, %f), pathPoint: (%f, %f), heading: %f, turn_angle: %f, segmentIndex: %d;",
+                                mode, &nodeId, &qual, &posX, &posY, &posZ, &ptX, &ptY, &heading, &turn_angle, &segmentIndex);
+                            if (n == 11)
                             {
                                 uint8 tempSegmentIndex = (uint8)segmentIndex;
                                 uint8 tempNodeId = (uint8)nodeId;
-                                snprintf(output, sizeof(output), "node_id: %d, quality: %d, pos: (%.3f, %.3f), pathPoint: (%.3f, %.3f), heading: %.3f, turn_angle: %.3f, segmentIndex: %d; \r\n", tempNodeId, qual, posX, posY, ptX, ptY, heading, turn_angle, tempSegmentIndex);
+                                snprintf(output, sizeof(output), "mode: %s, node_id: %d, quality: %d, pos: (%.3f, %.3f), pathPoint: (%.3f, %.3f), heading: %.3f, turn_angle: %.3f, segmentIndex: %d; \r\n", mode, tempNodeId, qual, posX, posY, ptX, ptY, heading, turn_angle, tempSegmentIndex);
                                 UART_PutString(output);
+                                if (strcmp(mode, "stop") == 0){
+                                    state = 0; // kill the car if ordered to by the Rpi
+                                }
                             }
                             else
                             {

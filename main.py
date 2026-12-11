@@ -12,7 +12,7 @@ heading = 0
 
 resetDist = 1.5
 mode = 'loop'
-
+car_id = 8029
 pathPlan = pathPlanLite(path, lookAheadDist, heading, mode, resetDist)
 
 # pyserial setup copied from Gemini
@@ -27,15 +27,25 @@ def checkMessage():
             ser.write("MSG: Resetting path\n".encode('utf-8'))
             pathPlan.reset()
             time.sleep(1)
-        if 'l' in incoming:
+        if 'd' in incoming:
             try:
-                lookAhead = float(incoming.split('l')[1].split(',')[0])
+                lookAhead = float(incoming.split('d ')[1].split(',')[0])
                 pathPlan.lookAheadDist = lookAhead
                 print("Setting lookahead distance to {}".format(lookAhead), flush=True)
                 ser.write("MSG: Setting lookahead distance to {}\n".format(lookAhead).encode('utf-8'))
             except Exception as e:
                 print("Error setting lookahead distance: {}".format(e), flush=True)
                 ser.write("Error setting lookahead distance: {}\n".format(e).encode('utf-8'))            
+            time.sleep(1)
+        if 'm' in incoming:
+            try:
+                pathPlan.mode = incoming.split('m ')[1].split(',')[0]
+                pathPlan.completed = False
+                print("Setting mode to {}".format(pathPlan.mode), flush=True)
+                ser.write("MSG: Setting mode to {}\n".format(pathPlan.mode).encode('utf-8'))
+            except Exception as e:
+                print("Error setting mode: {}".format(e), flush=True)
+                ser.write("Error setting mode: {}\n".format(e).encode('utf-8'))
             time.sleep(1)
 def on_connect(client, userdata, flags, rc):
     global bno
@@ -82,16 +92,32 @@ def on_message(client, userdata, message):
         print("Error formatting: {}".format(e))
         ser.write("Error formatting: {}\n".format(e).encode('utf-8'))
         return
-    node_id = message.topic.split('/')[2]
-    currentPos = np.array([x, y], dtype = float)
+    node_id = (int)(message.topic.split('/')[2])
+    if node_id == car_id:
+        pathPlan.currentPos = np.array([x, y], dtype = float)
+    else:
+        pathPlan.tagPos = np.array([x, y], dtype = float)
     try:
         heading = yaw_degrees(bno.game_quaternion)
     except Exception as e:
         print("error with IMU: {}".format(e))
         return
-    pt, angle, _ = pathPlan.purePursuitStep(currentPos, heading)
-
-    format_out = "node_id: {}, quality: {}, pos: ({}, {}, {}), pathPoint: ({}, {}), heading: {}, turn_angle: {}, segmentIndex: {};\n".format(node_id, qual, x, y, z, pt[0], pt[1], heading, angle, pathPlan.segmentIndex)
+    if (pathPlan.currentPos is None):
+        print("Waiting for  car position to be available...")
+        return
+    elif (pathPlan.mode == "follow" and pathPlan.tagPos is None):
+        print("Waiting for tag position to be available...")
+        return
+    
+    if (pathPlan.mode == "once" or pathPlan.mode == "loop"):
+        pt, angle, _ = pathPlan.purePursuitStep(pathPlan.currentPos, heading)
+    elif (pathPlan.mode == "follow"):
+        pt, angle = pathPlan.followStep(pathPlan.currentPos, pathPlan.tagPos, heading)
+    if (pathPlan.completed):
+        pathPlan.mode = 'stop'
+        pt = [0,0]
+        angle = 0
+    format_out = "mode: {}, node_id: {}, quality: {}, pos: ({}, {}, {}), pathPoint: ({}, {}), heading: {}, turn_angle: {}, segmentIndex: {};\n".format(pathPlan.mode, node_id, qual, x, y, z, pt[0], pt[1], heading, angle, pathPlan.segmentIndex)
     print(format_out)
     ser.write(format_out.encode('utf-8'))
 

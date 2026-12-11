@@ -82,7 +82,6 @@ def purePursuitStep(path, currentPos, lookAheadDist, segmentIndex, heading):
     point, index = updatePoint(path, currentPos, lookAheadDist, segmentIndex, heading)
     return point, returnAngleDif(point - currentPos, heading), index
 
-
 class pathPlanLite:
     def __init__(self, path, lookAheadDist, heading, mode, resetDist=1.5):
         self.path = np.asarray(path, dtype=float)
@@ -92,10 +91,16 @@ class pathPlanLite:
         self.resetDist = resetDist
         self.segmentIndex = 0
         self.waitingForStart = False
+        self.completed = False
+        self.defaultMode = mode
+        self.currentPos = None
+        self.tagPos = None
 
     def reset(self):
         self.segmentIndex = 0
         self.waitingForStart = True
+        self.completed = False
+        self.mode = self.defaultMode
 
     def purePursuitStep(self, currentPos, heading=None):
         currentPos = np.asarray(currentPos, dtype=float)
@@ -107,13 +112,14 @@ class pathPlanLite:
         if len(self.path) == 0:
             return None, 0, self.segmentIndex
 
-        if (
-            self.mode == "loop"
-            and not self.waitingForStart
+        if (not self.waitingForStart
             and self.segmentIndex >= len(self.path) - 2
             and dist(currentPos, self.path[-1]) <= self.resetDist
         ):
-            self.reset()
+            if (self.mode == "loop"):
+                self.reset()
+            elif (self.mode == "once"):
+                self.completed = True
 
         if self.waitingForStart:
             point = self.path[0]
@@ -132,3 +138,16 @@ class pathPlanLite:
         )
         self.segmentIndex = index
         return point, returnAngleDif(point - currentPos, heading), index
+    def followStep(self, currentPos, targetPos, heading = None):
+        currentPos = np.asarray(currentPos, dtype=float)
+        if heading is None:
+            heading = self.heading
+        else:
+            self.heading = heading
+
+        if (dist(currentPos, targetPos) <= self.resetDist):
+            self.completed = True
+        else:
+            self.completed = False
+        self.segmentIndex = 0
+        return targetPos, returnAngleDif(targetPos - currentPos, heading)
