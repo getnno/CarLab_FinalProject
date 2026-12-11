@@ -142,6 +142,9 @@ int main(void)
                         case 'l':
                             lookAhead = setVal(c);
                             sprintf(output, "value actually set: %f \r\n", lookAhead);
+                            UART_PutString(output);
+                            sprintf(output, "l %f,", lookAhead);
+                            UART_PutString(output);
                         default:
                             sprintf(output, "Command is wrong \r\n");
                             break;
@@ -155,7 +158,7 @@ int main(void)
         if (reset == 1){
             if (0u != USBUART_GetConfiguration() && 0u != USBUART_CDCIsReady()){
                 reset = 0;
-                USBUART_PutChar('r');
+                USBUART_PutString("r,");
             }
         }
 
@@ -193,7 +196,7 @@ int main(void)
                             }
                             else
                             {
-                                snprintf(output, sizeof(output), "Invalid Format: Error at %u, %s \r\n", n, lineBuf);
+                                snprintf(output, sizeof(output), "Non-telemetry message: %u, %s \r\n", n, lineBuf);
                                 UART_PutString(output);
                             }
                             lineIndex = 0;

@@ -25,7 +25,16 @@ def checkMessage():
         if 'r' in incoming:
             print("Resetting path to segment 0", flush=True)
             ser.write("MSG: Resetting path\n".encode('utf-8'))
-            pathPlan.reset()            
+            pathPlan.reset()
+        if 'l' in incoming:
+            try:
+                lookAhead = float(incoming.split('l')[1].split(',')[0])
+                pathPlan.lookAheadDist = lookAhead
+                print("Setting lookahead distance to {}".format(lookAhead), flush=True)
+                ser.write("MSG: Setting lookahead distance to {}\n".format(lookAhead).encode('utf-8'))
+            except Exception as e:
+                print("Error setting lookahead distance: {}".format(e), flush=True)
+                ser.write("Error setting lookahead distance: {}\n".format(e).encode('utf-8'))            
 
 def on_connect(client, userdata, flags, rc):
     global bno
