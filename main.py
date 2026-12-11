@@ -110,6 +110,7 @@ def on_message(client, userdata, message):
         return
     if (pathPlan.mode == "once" or pathPlan.mode == "loop"):
         pt, angle, _ = pathPlan.purePursuitStep(pathPlan.currentPos, heading)
+        print("once or loop!")
     elif (pathPlan.mode == "follow"):
         pt, angle = pathPlan.followStep(pathPlan.currentPos, pathPlan.tagPos, heading)
         print("follow step!")
