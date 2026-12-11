@@ -62,7 +62,7 @@ float setVal(char command){
         return cmd;
     }
     else{
-        UART_PutString("Error in returning bias value \n");
+        UART_PutString("Error in returning value \n");
         return 0.0;
     }
 }
@@ -143,8 +143,8 @@ int main(void)
                             lookAhead = setVal(c);
                             sprintf(output, "value actually set: %f \r\n", lookAhead);
                             UART_PutString(output);
-                            sprintf(output, "l %f,", lookAhead);
-                            UART_PutString(output);
+                            sprintf(output, "l %f,\r\n", lookAhead);
+                            USBUART_PutString(output);
                         default:
                             sprintf(output, "Command is wrong \r\n");
                             break;
