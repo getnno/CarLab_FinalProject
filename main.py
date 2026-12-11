@@ -112,6 +112,7 @@ def on_message(client, userdata, message):
         pt, angle, _ = pathPlan.purePursuitStep(pathPlan.currentPos, heading)
     elif (pathPlan.mode == "follow"):
         pt, angle = pathPlan.followStep(pathPlan.currentPos, pathPlan.tagPos, heading)
+        print("follow step!")
     if (pathPlan.completed):
         pathPlan.mode = 'stop'
         pt = [0,0]
