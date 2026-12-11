@@ -108,7 +108,6 @@ def on_message(client, userdata, message):
     elif (pathPlan.mode == "follow" and pathPlan.tagPos is None):
         print("Waiting for tag position to be available...")
         return
-    
     if (pathPlan.mode == "once" or pathPlan.mode == "loop"):
         pt, angle, _ = pathPlan.purePursuitStep(pathPlan.currentPos, heading)
     elif (pathPlan.mode == "follow"):
