@@ -26,6 +26,7 @@ def checkMessage():
             print("Resetting path to segment 0", flush=True)
             ser.write("MSG: Resetting path\n".encode('utf-8'))
             pathPlan.reset()
+            time.sleep(1)
         if 'l' in incoming:
             try:
                 lookAhead = float(incoming.split('l')[1].split(',')[0])
@@ -35,7 +36,7 @@ def checkMessage():
             except Exception as e:
                 print("Error setting lookahead distance: {}".format(e), flush=True)
                 ser.write("Error setting lookahead distance: {}\n".format(e).encode('utf-8'))            
-
+            time.sleep(1)
 def on_connect(client, userdata, flags, rc):
     global bno
     print("Connected with result code " + str(rc))
