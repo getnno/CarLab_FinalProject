@@ -30,6 +30,8 @@ def on_message(client, userdata, message):
 		node_id = message.topic.split('/')[2]
 		format_out = "node_id = {}, x = {}, y = {}, quality = {};\n".format(node_id, x, y, qual)
 		print(format_out)
+		print(message.topic)
+		print(message.payload)
 		ser.write(format_out.encode('utf-8'))    
 # if message.topic == 'ep_mqtt/topic2':
         # with open('/home/pi/mqtt_update.txt', 'a+') as f:
