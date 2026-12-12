@@ -13,6 +13,7 @@ heading = 0
 resetDist = 1.5
 mode = 'loop'
 car_id = "8029"
+tag_id = ["d60c", "tbd"]
 pathPlan = pathPlanLite(path, lookAheadDist, heading, mode, resetDist)
 
 # pyserial setup copied from Gemini
@@ -96,7 +97,7 @@ def on_message(client, userdata, message):
     node_id = message.topic.split('/')[2]
     if node_id == car_id:
         pathPlan.currentPos = np.array([x, y], dtype = float)
-    else:
+    elif node_id == tag_id[pathPlan.selTag + 1]:
         pathPlan.tagPos = np.array([x, y], dtype = float)
     try:
         heading = yaw_degrees(bno.game_quaternion)

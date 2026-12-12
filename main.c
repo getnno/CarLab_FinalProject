@@ -161,6 +161,9 @@ int main(void)
                             else if (modeSet == 2){
                                 snprintf(mode, sizeof(mode), "follow");
                             }
+                            else if (modeSet == 3){
+                                snprintf(mode, sizeof(mode), "tab");
+                            }
                             sprintf(output, "value actually set: %s \r\n", mode);
                             UART_PutString(output);
                             sprintf(output, "m %s,\r\n", mode);
