@@ -12,7 +12,7 @@ heading = 0
 
 resetDist = 1.5
 mode = 'loop'
-car_id = 8029
+car_id = "8029"
 pathPlan = pathPlanLite(path, lookAheadDist, heading, mode, resetDist)
 
 # pyserial setup copied from Gemini
@@ -94,7 +94,7 @@ def on_message(client, userdata, message):
         ser.write("Error formatting: {}\n".format(e).encode('utf-8'))
         return
     node_id = message.topic.split('/')[2]
-    if node_id == str(car_id):
+    if node_id == car_id:
         pathPlan.currentPos = np.array([x, y], dtype = float)
     else:
         pathPlan.tagPos = np.array([x, y], dtype = float)
