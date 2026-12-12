@@ -6,29 +6,36 @@ import time
 import json
 from imu import yaw_setup, yaw_degrees
 
+#predetermined path for the car to follow as a default
 path = np.array([[5,5],[0,5],[0,1.5],[5,1.5]])
+#this is how the car determines which point on the path it wants to go to
+#it finds points on each path segment that are lookAheadDist away from the car
+# see pathplanlite.py for more detials
 lookAheadDist = 2
 heading = 0
 
+#this is the distance from the final point which the car will stop during the "once" mode
+# and the distance from the mobile tag which the car will stop during the "follow" mode
 resetDist = 1.5
 mode = 'loop'
-car_id = "8029"
-tag_id = ["d60c", "tbd"]
-pathPlan = pathPlanLite(path, lookAheadDist, heading, mode, resetDist)
+car_id = "8029" # this is specific to the DWM1001 module and cannot be changed
+tag_id = ["d60c", "tbd"] #include multiple ones if using the TAB mode (there and back)
+pathPlan = pathPlanLite(path, lookAheadDist, heading, mode, resetDist) #initialize path planning algorithm with the path and other parameters
 
-# pyserial setup copied from Gemini
+# pyserial setup copied from Gemini - just setting things up
 ser = serial.Serial("/dev/ttyACM0", 115200, timeout=1, write_timeout=30, rtscts=False, dsrdtr=False, xonxoff=False)
 time.sleep(2)
 
-def checkMessage():
+def checkMessage(): #this runs every single loop to check for messages from the PSoC, allowing us to change variables through the XBee and PuTTY on a computer
+    #PSoC sends a USBUART stream through a serial port on the Pi, we then read the entire message at once
     if ser.in_waiting > 0:
         incoming = ser.read(ser.in_waiting).decode('utf-8', errors='replace')
-        if 'r' in incoming:
+        if 'r' in incoming: # 'r' is a reserved character-the only time it appears is if we are resetting the car
             print("Resetting path to segment 0", flush=True)
             ser.write("MSG: Resetting path\n".encode('utf-8'))
-            pathPlan.reset()
+            pathPlan.reset() #reset the car-see pathplanlite.py
             time.sleep(1)
-        if 'd' in incoming:
+        if 'd' in incoming: #adjust the lookahead distance - primarily for testing
             try:
                 lookAhead = float(incoming.split('d ')[1].split(',')[0])
                 pathPlan.lookAheadDist = lookAhead
@@ -38,10 +45,10 @@ def checkMessage():
                 print("Error setting lookahead distance: {}".format(e), flush=True)
                 ser.write("Error setting lookahead distance: {}\n".format(e).encode('utf-8'))            
             time.sleep(1)
-        if 'm' in incoming:
+        if 'm' in incoming: #adjust the mode
             try:
                 pathPlan.mode = incoming.split('m ')[1].split(',')[0]
-                pathPlan.completed = False
+                pathPlan.completed = False #whenever we change the mode, make sure to allow for the car to resume
                 print("Setting mode to {}".format(pathPlan.mode), flush=True)
                 ser.write("MSG: Setting mode to {}\n".format(pathPlan.mode).encode('utf-8'))
                 pathPlan.defaultMode = pathPlan.mode
@@ -49,6 +56,7 @@ def checkMessage():
                 print("Error setting mode: {}".format(e), flush=True)
                 ser.write("Error setting mode: {}\n".format(e).encode('utf-8'))
             time.sleep(1)
+
 def on_connect(client, userdata, flags, rc):
     global bno
     print("Connected with result code " + str(rc))
@@ -59,7 +67,7 @@ def on_connect(client, userdata, flags, rc):
     print('waiting for enable signal from PSoC...')
     while (True):
         c = ser.read().decode('utf-8', errors = 'replace')
-        if (c == 'r'):
+        if (c == 'r'): #use r to start the car at the beginning. This also tells the imu to zero itself, so make sure it is aligned with the positive x-axis
             print("Starting path")
             pathPlan.reset()
             # IMU setup
@@ -68,32 +76,33 @@ def on_connect(client, userdata, flags, rc):
         else:
             print("Ignoring command: {}".format(c))
 
-
+# this runs every time we receive new data from the DWM1001 bridge module (so either from the tag or from the car-only one per loop)
+# thus, we made it our main control loop, setting the pace of control updates to the DWM update speed
 def on_message(client, userdata, message):
 
-    # 1. Always check for a PSoC reset signal regardless of car position (section written by Gemini)
+    # Always check for messages from PSoC. 
+    # When the car is actually enabled, PSoC can't adjust paramteres so this is a pretty quick loop-the only expected things would be 'r' commands to reset
     checkMessage()
     # formatting code copied from Gemini
     print("got message on {}".format(message.topic), flush=True)
 
-    try:
+    try: #load the message and decode (code from Gemini)
         raw_str = message.payload.decode('utf-8')
         data = json.loads(raw_str)
         # messages are loaded as dictionaries, then we can access.
         x = float(data['position']['x'])
         y = float(data['position']['y'])
         z = float(data['position']['z'])
-        qual = data['position']['quality']
-        if not (np.isfinite(x) and np.isfinite(y)):
+        qual = data['position']['quality'] #each message gives us 3d position, quality, and node_id of the module
+        if not (np.isfinite(x) and np.isfinite(y)): #this only fires when we get x or y = NaN-meaning that the DWM is not receiving all anchors
             print("Ignoring message with non-finite coordinates: x={}, y={}".format(x, y), flush=True)
             return
-        # if message.topic == 'ep_mqtt/topic2':
-        #     with open('/home/pi/mqtt_update.txt', 'a+') as f:
-        #         f.write("received topic2")
+
     except Exception as e:
         print("Error formatting: {}".format(e))
         ser.write("Error formatting: {}\n".format(e).encode('utf-8'))
         return
+
     node_id = message.topic.split('/')[2]
     if node_id == car_id:
         pathPlan.currentPos = np.array([x, y], dtype = float)

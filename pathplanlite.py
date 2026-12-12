@@ -95,6 +95,7 @@ class pathPlanLite:
         self.defaultMode = mode
         self.currentPos = None
         self.tagPos = None
+        self.selTag = 1
 
     def reset(self):
         self.segmentIndex = 0
@@ -146,7 +147,13 @@ class pathPlanLite:
             self.heading = heading
 
         if (dist(currentPos, targetPos) <= self.resetDist):
+            if (self.mode == "tab" and self.completed == False):
+                if (self.selTag == 1):
+                    self.selTag = 2
+                else:
+                    self.selTag = 1
             self.completed = True
+
         else:
             self.completed = False
         self.waitingForStart = True
