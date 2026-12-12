@@ -43,6 +43,7 @@ def checkMessage():
                 pathPlan.completed = False
                 print("Setting mode to {}".format(pathPlan.mode), flush=True)
                 ser.write("MSG: Setting mode to {}\n".format(pathPlan.mode).encode('utf-8'))
+                pathPlan.defaultMode = pathPlan.mode
             except Exception as e:
                 print("Error setting mode: {}".format(e), flush=True)
                 ser.write("Error setting mode: {}\n".format(e).encode('utf-8'))
