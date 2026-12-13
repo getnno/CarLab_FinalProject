@@ -1,0 +1,6 @@
+#JSGF V1.0;
+grammar robot;
+
+<robot_name> = robot;
+<action> = patrol | return home | stop;
+public <cmd> = robot <action>;  
