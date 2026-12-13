@@ -19,7 +19,7 @@ heading = 0
 resetDist = 1.5
 mode = 'loop'
 car_id = "8029" # this is specific to the DWM1001 module and cannot be changed
-tag_id = ["d60c", "tbd"] #include multiple ones if using the TAB mode (there and back)
+tag_id = ["d60c", "5ab1"] #include multiple ones if using the TAB mode (there and back)
 pathPlan = pathPlanLite(path, lookAheadDist, heading, mode, resetDist) #initialize path planning algorithm with the path and other parameters
 
 # pyserial setup copied from Gemini - just setting things up
