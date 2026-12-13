@@ -106,7 +106,7 @@ def on_message(client, userdata, message):
     node_id = message.topic.split('/')[2]
     if node_id == car_id:
         pathPlan.currentPos = np.array([x, y], dtype = float)
-    elif node_id == tag_id[pathPlan.selTag + 1]:
+    elif node_id == tag_id[pathPlan.selTag - 1]:
         pathPlan.tagPos = np.array([x, y], dtype = float)
 
     try:
