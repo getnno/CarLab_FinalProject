@@ -108,6 +108,7 @@ def on_message(client, userdata, message):
         pathPlan.currentPos = np.array([x, y], dtype = float)
     elif node_id == tag_id[pathPlan.selTag + 1]:
         pathPlan.tagPos = np.array([x, y], dtype = float)
+
     try:
         heading = yaw_degrees(bno.game_quaternion)
     except Exception as e:
@@ -117,6 +118,7 @@ def on_message(client, userdata, message):
     if (pathPlan.currentPos is None):
         print("Waiting for  car position to be available...")
         return
+
     elif (pathPlan.mode == "follow" and pathPlan.tagPos is None):
         print("Waiting for tag position to be available...")
         return
