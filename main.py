@@ -6,6 +6,9 @@ import time
 import json
 from imu import yaw_setup, yaw_degrees
 
+CAR_MESSAGE_TIMEOUT = 10.0
+WATCHDOG_INTERVAL = 1.0
+
 #predetermined path for the car to follow as a default
 path = np.array([[5,5],[0,5],[0,1.5],[5,1.5]])
 #this is how the car determines which point on the path it wants to go to
@@ -21,6 +24,11 @@ mode = 'loop'
 car_id = "8029" # this is specific to the DWM1001 module and cannot be changed
 tag_id = ["d60c", "5ab1"] #include multiple ones if using the TAB mode (there and back)
 pathPlan = pathPlanLite(path, lookAheadDist, heading, mode, resetDist) #initialize path planning algorithm with the path and other parameters
+
+last_car_message_at = None
+last_telemetry = None
+stale_connection_reported = False
+started = False
 
 # pyserial setup copied from Gemini - just setting things up
 ser = serial.Serial("/dev/ttyACM0", 115200, timeout=1, write_timeout=30, rtscts=False, dsrdtr=False, xonxoff=False)
@@ -58,27 +66,30 @@ def checkMessage(): #this runs every single loop to check for messages from the 
             time.sleep(1)
 
 def on_connect(client, userdata, flags, rc):
-    global bno
+    global bno, last_car_message_at, started
     print("Connected with result code " + str(rc))
 
     # Subscribing in on_connect() means that if we lose the connection and
     # reconnect then subscriptions will be renewed.
     client.subscribe([("dwm/node/+/uplink/location", 1)])
-    print('waiting for enable signal from PSoC...')
-    while (True):
-        c = ser.read().decode('utf-8', errors = 'replace')
-        if (c == 'r'): #use r to start the car at the beginning. This also tells the imu to zero itself, so make sure it is aligned with the positive x-axis
-            print("Starting path")
-            pathPlan.reset()
-            # IMU setup
-            bno = yaw_setup()
-            break
-        else:
-            print("Ignoring command: {}".format(c))
+    if not started:
+        print('waiting for enable signal from PSoC...')
+        while True:
+            c = ser.read().decode('utf-8', errors='replace')
+            if c == 'r':
+                print("Starting path")
+                pathPlan.reset()
+                bno = yaw_setup()
+                started = True
+                last_car_message_at = time.monotonic()
+                break
+            else:
+                print("Ignoring command: {}".format(c))
 
 # this runs every time we receive new data from the DWM1001 bridge module (so either from the tag or from the car-only one per loop)
 # thus, we made it our main control loop, setting the pace of control updates to the DWM update speed
 def on_message(client, userdata, message):
+    global last_car_message_at, last_telemetry, stale_connection_reported
 
     # Always check for messages from PSoC. 
     # When the car is actually enabled, PSoC can't adjust paramteres so this is a pretty quick loop-the only expected things would be 'r' commands to reset
@@ -104,6 +115,10 @@ def on_message(client, userdata, message):
         return
 
     node_id = message.topic.split('/')[2]
+    if node_id == car_id:
+        last_car_message_at = time.monotonic()
+        stale_connection_reported = False
+
     if node_id == car_id:
         pathPlan.currentPos = np.array([x, y], dtype = float)
     elif node_id == tag_id[pathPlan.selTag - 1]:
@@ -137,6 +152,7 @@ def on_message(client, userdata, message):
     format_out = "mode: {}, node_id: {}, quality: {}, pos: ({}, {}, {}), pathPoint: ({}, {}), heading: {}, turn_angle: {}, segmentIndex: {};\n".format(pathPlan.mode, node_id, qual, x, y, z, pt[0], pt[1], heading, angle, pathPlan.segmentIndex)
     print(format_out)
     ser.write(format_out.encode('utf-8'))
+    last_telemetry = format_out
 
 
 broker_address = "localhost"  # Broker address
@@ -148,7 +164,33 @@ client = mqtt.Client()  # create new instance
 # client.username_pw_set(user, password=password)    # set username and password
 client.on_connect = on_connect  # attach function to callback
 client.on_message = on_message  # attach function to callback
+client.reconnect_delay_set(min_delay=1, max_delay=30)
 
 client.connect(broker_address, port=port)  # connect to broker
 
-client.loop_forever()
+client.loop_start()
+try:
+    while True:
+        time.sleep(WATCHDOG_INTERVAL)
+        if (last_car_message_at is not None
+                and time.monotonic() - last_car_message_at > CAR_MESSAGE_TIMEOUT
+                and not stale_connection_reported):
+            stale_connection_reported = True
+            client.loop_stop()
+            try:
+                if time.monotonic() - last_car_message_at > CAR_MESSAGE_TIMEOUT:
+                    print("No car location update for {:.0f} seconds; stopping the car and reconnecting MQTT".format(
+                        CAR_MESSAGE_TIMEOUT), flush=True)
+                    if last_telemetry is not None:
+                        stop_telemetry = "mode: stop," + last_telemetry.split(",", 1)[1]
+                        ser.write(stop_telemetry.encode('utf-8'))
+                    try:
+                        client.reconnect()
+                    except Exception as e:
+                        print("MQTT reconnect attempt failed: {}".format(e), flush=True)
+                else:
+                    stale_connection_reported = False
+            finally:
+                client.loop_start()
+except KeyboardInterrupt:
+    client.loop_stop()
