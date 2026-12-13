@@ -77,9 +77,10 @@ int main(void)
     float modeSet = 0.0f; // this is a float to allow us to use the same float function setVal
     // we set mode to a char through a series of if statements below
 
-    uint8 lineIndex = 0;
+    uint8 lineIndex = 0; // these two things are used to upload values from RPi
     char nodeId[16] = "";
-    float posX = 0.0f;
+
+    float posX = 0.0f; // store car position, quality, etc from RPi
     float posY = 0.0f;
     float posZ = 0.0f;
     int qual = 0;
@@ -90,10 +91,10 @@ int main(void)
     float ptY = 0.0f;
     float lookAhead = 0.0f;
 
-    float motor_bias = 720;
+    float motor_bias = 720; //PWM values for motor and servo (using basic proportional controller)
     float motor_duty = 0.0f;
     float servo_bias = 1360;
-    float servo_KP = -3;
+    float servo_KP = -10;
     float servo_duty = 0.0f;
     
     char c; // used for updated parameters via PuTTY
@@ -103,7 +104,7 @@ int main(void)
     isr_Button_StartEx(Button_ISR);
     isr_Reset_StartEx(Reset_ISR);
 
-    /* Place your initialization/startup code here (e.g. MyInst_Start()) */
+    // initializing stuff!
     UART_Start();
     UART_PutString("Starting... \r\n");
     Servo_PWM_Start();
@@ -115,13 +116,13 @@ int main(void)
     }
     
     for(;;)
-    {
+    { // every loop, check to see what is in the buffer from the XBee
         while (UART_GetRxBufferSize() > 0u) {
             c = (char)UART_GetChar(); // reset if 'r' is typed by Xbee
             if (c == 'r') {
                 reset = 1;
             }
-            else if (c == 'e'){
+            else if (c == 'e'){ // enable/disable if 'e' is typed
                 if (state == 0){
                     state = 1;
                 }
@@ -129,7 +130,7 @@ int main(void)
                     state = 0;
                 }
             }
-            else if (state == 0) {
+            else if (state == 0) { // only adjust key parameters when disabled
                 if (c != 0){
                     switch (c){
                         case 'b':
@@ -151,6 +152,7 @@ int main(void)
                             USBUART_PutString(output);
                             break;
                         case 'm':
+// mode values are converted from numbers: 0 is loop, 1 is once, 2 is follow, 3 is tab
                             modeSet = setVal(c);
                             if (modeSet == 0){
                                 snprintf(mode, sizeof(mode), "loop");
@@ -174,7 +176,8 @@ int main(void)
                             break;
                     }
                     UART_PutString(output);
-                    sprintf(output, "Final values: Servo Bias = %f, Servo Kp = %f, Motor Bias = %f, lookAhead=%f\r\n", servo_bias, servo_KP, motor_bias, lookAhead);
+                    sprintf(output, "Final values: Servo Bias = %f, Servo Kp = %f, Motor Bias = %f, lookAhead=%f, mode = %s\r\n", 
+                        servo_bias, servo_KP, motor_bias, lookAhead, mode);
                     UART_PutString(output);
                 }
             }
@@ -182,7 +185,7 @@ int main(void)
         if (reset == 1){
             if (0u != USBUART_GetConfiguration() && 0u != USBUART_CDCIsReady()){
                 reset = 0;
-                USBUART_PutString("r,");
+                USBUART_PutString("r,"); // trigger the reset command to the RPi
             }
         }
 
@@ -200,15 +203,18 @@ int main(void)
                 uint16 count = USBUART_GetAll(usbBuf); // this stores the USB data in usbBuf and stores the number of bytes in count
                 if (state == 0){ // just receive messages, don't store them if the car is disabled
                     lineIndex = 0;
+// key distinction: we use lineBuf to load the entire line, but usbBuf to store the USB buffers one at a time
+// our lines are super long, so we need multiple usb buffers (each buffer is 64 bytes, but our lines can be 256 bytes)
                 }
-                else{
+                else{ // if the car is enabled, for loop to grab all characters in the buffer
                     for (uint16 i = 0; i < count; i++){
                         char c = (char)usbBuf[i];
                         if (c == '\r'){
                             continue; // ignore return key
                         }
-                        else if (c == '\n'){
+                        else if (c == '\n'){ // terminate if we see a new line character
                             lineBuf[lineIndex] = '\0';
+                            // use sscanf to process all key values from RPi and print them out
                             int n = sscanf(lineBuf, "mode: %9[^,], node_id: %15[^,], quality: %d, pos: (%f, %f, %f), pathPoint: (%f, %f), heading: %f, turn_angle: %f, segmentIndex: %d;",
                                 mode, nodeId, &qual, &posX, &posY, &posZ, &ptX, &ptY, &heading, &turn_angle, &segmentIndex);
                             if (n == 11)
@@ -217,20 +223,21 @@ int main(void)
                                 snprintf(output, sizeof(output), "mode: %s, node_id: %s, quality: %d, pos: (%.3f, %.3f), pathPoint: (%.3f, %.3f), heading: %.3f, turn_angle: %.3f, segmentIndex: %d; \r\n", mode, nodeId, qual, posX, posY, ptX, ptY, heading, turn_angle, tempSegmentIndex);
                                 UART_PutString(output);
                                 if (strcmp(mode, "stop") == 0){
-                                    state = 0; // kill the car if ordered to by the Rpi
+                                    state = 0; // kill the car if Rpi mode is in stop
+                // for reference, stop mode is only enabled when RPi is at the end of the path/really close to the following target
                                 }
                             }
-                            else
+                            else // if not in format, then just print the entire thing out on the XBee ()
                             {
                                 snprintf(output, sizeof(output), "Non-telemetry message: %u, %s \r\n", n, lineBuf);
                                 UART_PutString(output);
                             }
-                            lineIndex = 0;
+                            lineIndex = 0; // reset the line index to 0 for the next line
                         }
                         else if (lineIndex < (LINE_BUF_SIZE - 1)){ // load lineBuf values, as long as we aren't at the end of our line array length
                             lineBuf[lineIndex++] = c;
                         }
-                        else{
+                        else{  // this would be to just start over
                             lineIndex = 0;
                         }
                     }
@@ -238,17 +245,17 @@ int main(void)
             }
             // else{UART_PutString("data not ready \r\n");}
         }
-        if (state == 0){
+        if (state == 0){ // disabled mode - status light off, motor off
             LED_Write(0);
             Servo_PWM_WriteCompare(1360); // center servo
             Motor_PWM_WriteCompare(0);
         }
-        if (state == 1){
+        if (state == 1){ // enabled mode - status light on, motor and servo on
             LED_Write(1);
             motor_duty = motor_bias;
             servo_duty = servo_KP * turn_angle + servo_bias;
             // positive turn angle means to turn left, but increasing servo_duty turns right, so expect negative Servo KP
-            // values for KP should be around -3, -4 -> my initial thoughts are that we want max turning for deviations of over 90 degrees
+            // values for KP should be around -10 -> my initial thoughts are that we want max turning for deviations of over 90 degrees
             if (servo_duty > 1720){
                 servo_duty = 1720;
             }
