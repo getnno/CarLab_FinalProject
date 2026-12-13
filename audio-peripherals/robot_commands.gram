@@ -1,0 +1,7 @@
+#JSGF V1.0;
+grammar robot;
+
+<action> = loop around | return | follow;  
+<target> = home | me; 
+
+public <cmd> = <action> <target> | stop | emergency stop;
