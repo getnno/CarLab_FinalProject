@@ -88,8 +88,10 @@ def purePursuitStep(path, currentPos, lookAheadDist, segmentIndex, heading):
     return point, returnAngleDif(point - currentPos, heading), index
 
 class pathPlanLite:
-    def __init__(self, path, lookAheadDist, heading, mode, resetDist=1.5):
+    def __init__(self, path, home_path, lookAheadDist, heading, mode, resetDist=1.5):
         self.path = np.asarray(path, dtype=float)
+        self.home_path = np.asarray(home_path, dtype=float)
+        self.active_path = self.path # switch between path and home_path based on mode
         self.lookAheadDist = lookAheadDist
         self.heading = heading
         self.mode = mode
@@ -101,35 +103,39 @@ class pathPlanLite:
         self.currentPos = None
         self.tagPos = None
         self.selTag = 1 #used to select between multiple tags when on "tab" (there and back) mode
-
+        self.pathSel = 0 #0 means the main path, 1 means the return path for "back" mode
     def reset(self):
         self.segmentIndex = 0 # reset the segment back to the start
         self.waitingForStart = True #this triggers the car to go back to path[0]
         self.completed = False # allows the car to start moving again
         self.mode = self.defaultMode # 
 
-    # this is run when in "once" or "loop" modes
+    # this is run when in "once," "back," or "loop" modes
     def purePursuitStep(self, currentPos, heading=None):
+        if (self.mode == "back"):
+            self.active_path = self.home_path
+        else:
+            self.active_path = self.path
         currentPos = np.asarray(currentPos, dtype=float)
         if heading is None:
             heading = self.heading # this allows us to keep past heading if the imu doesn't work
         else:
             self.heading = heading
 
-        if len(self.path) == 0:
+        if len(self.active_path) == 0:
             return None, 0, self.segmentIndex
 
         if (not self.waitingForStart
-            and self.segmentIndex >= len(self.path) - 2
-            and dist(currentPos, self.path[-1]) <= self.resetDist
+            and self.segmentIndex >= len(self.active_path) - 2
+            and dist(currentPos, self.active_path[-1]) <= self.resetDist
         ): # auto resetting for when in loop mode, or stopping when in once mode
             if (self.mode == "loop"):
                 self.reset()
-            elif (self.mode == "once"):
+            elif (self.mode == "once" or self.mode == "back"):
                 self.completed = True
 
         if self.waitingForStart: # when waitingForStart, go to the initial point until within resetDist, then resume path
-            point = self.path[0]
+            point = self.active_path[0]
             angle = returnAngleDif(point - currentPos, heading)
             if dist(currentPos, point) <= self.resetDist:
                 self.waitingForStart = False
@@ -137,7 +143,7 @@ class pathPlanLite:
             return point, angle, self.segmentIndex
         # if not waiting for start, then run purePursuit
         point, index = updatePoint(
-            self.path,
+            self.active_path,
             currentPos,
             self.lookAheadDist,
             self.segmentIndex,

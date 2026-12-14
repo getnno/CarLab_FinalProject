@@ -13,6 +13,7 @@ WATCHDOG_INTERVAL = 1.0
 
 #predetermined path for the car to follow as a default
 path = np.array([[5,5],[0,5],[0,1.5],[5,1.5]])
+home_path = np.array([[2.5, 2.5], [5, 2.5]])
 #this is how the car determines which point on the path it wants to go to
 #it finds points on each path segment that are lookAheadDist away from the car
 # see pathplanlite.py for more detials
@@ -25,7 +26,7 @@ resetDist = 1.5
 mode = 'loop'
 car_id = "8029" # this is specific to the DWM1001 module and cannot be changed
 tag_id = ["d60c", "5ab1"] #include multiple ones if using the TAB mode (there and back)
-pathPlan = pathPlanLite(path, lookAheadDist, heading, mode, resetDist) #initialize path planning algorithm with the path and other parameters
+pathPlan = pathPlanLite(path, home_path, lookAheadDist, heading, mode, resetDist) #initialize path planning algorithm with the path and other parameters
 
 last_car_message_at = None
 last_telemetry = None
@@ -75,6 +76,7 @@ def checkMessage(): #this runs every single loop to check for messages from the 
                 print("Setting mode to {}".format(pathPlan.mode), flush=True)
                 ser.write("MSG: Setting mode to {}\n".format(pathPlan.mode).encode('utf-8'))
                 pathPlan.defaultMode = pathPlan.mode
+                pathPlan.reset() # reset the car to the beginning of the path whenever we change stuff
             except Exception as e:
                 print("Error setting mode: {}".format(e), flush=True)
                 ser.write("Error setting mode: {}\n".format(e).encode('utf-8'))
@@ -178,7 +180,7 @@ def on_message(client, userdata, message):
     pt = [0, 0] # Defauts so "stop" mode doesn't crash
     angle = 0
 
-    if (pathPlan.mode == "once" or pathPlan.mode == "loop"):
+    if (pathPlan.mode == "once" or pathPlan.mode == "loop" or pathPlan.mode == "back"):
         pt, angle, _ = pathPlan.purePursuitStep(pathPlan.currentPos, heading)
         # print("once or loop!")
     elif (pathPlan.mode == "follow" or pathPlan.mode == "tab"):

@@ -74,6 +74,8 @@ int main(void)
     uint8 usbBuf[USB_BUF_SIZE]; // we need to first load our USB messages as uints, then we convert to char
     char output[300];
     char mode[10] = "loop";
+    char oldMode[10] = "loop";
+    char tempMode[10];
     float modeSet = 0.0f; // this is a float to allow us to use the same float function setVal
     // we set mode to a char through a series of if statements below
 
@@ -153,18 +155,27 @@ int main(void)
                             break;
                         case 'm':
 // mode values are converted from numbers: 0 is loop, 1 is once, 2 is follow, 3 is tab
+                            snprintf(oldMode, sizeof(oldMode), "%s", mode);
                             modeSet = setVal(c);
                             if (modeSet == 0){
                                 snprintf(mode, sizeof(mode), "loop");
+                                state = 1; // enable the car after changing the mode
                             }
                             else if (modeSet == 1){
                                 snprintf(mode, sizeof(mode), "once");
+                                state = 1; // enable the car after changing the mode
                             }
                             else if (modeSet == 2){
                                 snprintf(mode, sizeof(mode), "follow");
+                                state = 1; // enable the car after changing the mode
                             }
                             else if (modeSet == 3){
                                 snprintf(mode, sizeof(mode), "tab");
+                                state = 1; // enable the car after changing the mode
+                            }
+                            else if (modeSet == 4){
+                                snprintf(mode, sizeof(mode), "back");
+                                state = 1;
                             }
                             sprintf(output, "value actually set: %s \r\n", mode);
                             UART_PutString(output);
@@ -182,6 +193,10 @@ int main(void)
                 }
             }
         }
+           /*     if (state == 1){
+            snprintf(mode, sizeof(mode), "%s", oldMode);
+        }*/
+
         if (reset == 1){
             if (0u != USBUART_GetConfiguration() && 0u != USBUART_CDCIsReady()){
                 reset = 0;
@@ -216,14 +231,23 @@ int main(void)
                             lineBuf[lineIndex] = '\0';
                             // use sscanf to process all key values from RPi and print them out
                             int n = sscanf(lineBuf, "mode: %9[^,], node_id: %15[^,], quality: %d, pos: (%f, %f, %f), pathPoint: (%f, %f), heading: %f, turn_angle: %f, segmentIndex: %d;",
-                                mode, nodeId, &qual, &posX, &posY, &posZ, &ptX, &ptY, &heading, &turn_angle, &segmentIndex);
+                                tempMode, nodeId, &qual, &posX, &posY, &posZ, &ptX, &ptY, &heading, &turn_angle, &segmentIndex);
                             if (n == 11)
                             {
                                 uint8 tempSegmentIndex = (uint8)segmentIndex;
-                                snprintf(output, sizeof(output), "mode: %s, node_id: %s, quality: %d, pos: (%.3f, %.3f), pathPoint: (%.3f, %.3f), heading: %.3f, turn_angle: %.3f, segmentIndex: %d; \r\n", mode, nodeId, qual, posX, posY, ptX, ptY, heading, turn_angle, tempSegmentIndex);
+                                if (strcmp(tempMode, mode) != 0){
+                                    if (strcmp(tempMode, "stop") != 0){
+                                        state = 1;
+                                    }
+                                    snprintf(oldMode, sizeof(oldMode), "%s", mode);
+                                    snprintf(mode, sizeof(mode), "%s", tempMode);
+                                }
+                                if (strcmp(tempMode, "stop") == 0){
+                                    state = 0;
+                                }
+                                snprintf(output, sizeof(output), "mode: %s, node_id: %s, quality: %d, pos: (%.3f, %.3f), pathPoint: (%.3f, %.3f), heading: %.3f, turn_angle: %.3f, segmentIndex: %d; \r\n", 
+                                mode, nodeId, qual, posX, posY, ptX, ptY, heading, turn_angle, tempSegmentIndex);
                                 UART_PutString(output);
-                                if (strcmp(mode, "stop") == 0){
-                                    state = 0; // kill the car if Rpi mode is in stop
                 // for reference, stop mode is only enabled when RPi is at the end of the path/really close to the following target
                                 }
                             }
@@ -244,13 +268,14 @@ int main(void)
                 }
             }
             // else{UART_PutString("data not ready \r\n");}
-        }
-        if (state == 0){ // disabled mode - status light off, motor off
+        }        
+
+        if (state == 0 || strcmp(mode, "stop") == 0){ // disabled mode - status light off, motor off
             LED_Write(0);
             Servo_PWM_WriteCompare(1360); // center servo
             Motor_PWM_WriteCompare(0);
         }
-        if (state == 1){ // enabled mode - status light on, motor and servo on
+        else { // enabled mode - status light on, motor and servo on
             LED_Write(1);
             motor_duty = motor_bias;
             servo_duty = servo_KP * turn_angle + servo_bias;
