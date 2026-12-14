@@ -108,7 +108,7 @@ class pathPlanLite:
         self.segmentIndex = 0 # reset the segment back to the start
         self.waitingForStart = True #this triggers the car to go back to path[0]
         self.completed = False # allows the car to start moving again
-        self.mode = self.defaultMode # 
+        self.mode = self.defaultMode
 
     # this is run when in "once," "back," or "loop" modes
     def purePursuitStep(self, currentPos, heading=None):

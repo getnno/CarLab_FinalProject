@@ -216,53 +216,52 @@ int main(void)
         if (0u != USBUART_GetConfiguration()){
             if (0u != USBUART_DataIsReady()){
                 uint16 count = USBUART_GetAll(usbBuf); // this stores the USB data in usbBuf and stores the number of bytes in count
-                if (state == 0){ // just receive messages, don't store them if the car is disabled
-                    lineIndex = 0;
 // key distinction: we use lineBuf to load the entire line, but usbBuf to store the USB buffers one at a time
 // our lines are super long, so we need multiple usb buffers (each buffer is 64 bytes, but our lines can be 256 bytes)
-                }
-                else{ // if the car is enabled, for loop to grab all characters in the buffer
-                    for (uint16 i = 0; i < count; i++){
-                        char c = (char)usbBuf[i];
-                        if (c == '\r'){
-                            continue; // ignore return key
-                        }
-                        else if (c == '\n'){ // terminate if we see a new line character
-                            lineBuf[lineIndex] = '\0';
-                            // use sscanf to process all key values from RPi and print them out
-                            int n = sscanf(lineBuf, "mode: %9[^,], node_id: %15[^,], quality: %d, pos: (%f, %f, %f), pathPoint: (%f, %f), heading: %f, turn_angle: %f, segmentIndex: %d;",
-                                tempMode, nodeId, &qual, &posX, &posY, &posZ, &ptX, &ptY, &heading, &turn_angle, &segmentIndex);
-                            if (n == 11)
-                            {
-                                uint8 tempSegmentIndex = (uint8)segmentIndex;
-                                if (strcmp(tempMode, mode) != 0){
-                                    if (strcmp(tempMode, "stop") != 0){
-                                        state = 1;
-                                    }
-                                    snprintf(oldMode, sizeof(oldMode), "%s", mode);
-                                    snprintf(mode, sizeof(mode), "%s", tempMode);
+                // if the car is enabled, for loop to grab all characters in the buffer
+                for (uint16 i = 0; i < count; i++){
+                    char c = (char)usbBuf[i];
+                    if (c == '\r'){
+                        continue; // ignore return key
+                    }
+                    else if (c == '\n'){ // terminate if we see a new line character
+                        lineBuf[lineIndex] = '\0';
+                        // use sscanf to process all key values from RPi and print them out
+                        int n = sscanf(lineBuf, "mode: %9[^,], node_id: %15[^,], quality: %d, pos: (%f, %f, %f), pathPoint: (%f, %f), heading: %f, turn_angle: %f, segmentIndex: %d;",
+                            tempMode, nodeId, &qual, &posX, &posY, &posZ, &ptX, &ptY, &heading, &turn_angle, &segmentIndex);
+                        if (n == 11)
+                        {
+                            uint8 tempSegmentIndex = (uint8)segmentIndex;
+                            if (strcmp(tempMode, mode) != 0){
+                                if (strcmp(tempMode, "stop") != 0){
+                                    state = 1;
                                 }
-                                if (strcmp(tempMode, "stop") == 0){
-                                    state = 0;
-                                }
+                                snprintf(oldMode, sizeof(oldMode), "%s", mode);
+                                snprintf(mode, sizeof(mode), "%s", tempMode);
+                            }
+                            if (strcmp(tempMode, "stop") == 0){
+                                state = 0;
+                            }
+                            if (state == 1){
                                 snprintf(output, sizeof(output), "mode: %s, node_id: %s, quality: %d, pos: (%.3f, %.3f), pathPoint: (%.3f, %.3f), heading: %.3f, turn_angle: %.3f, segmentIndex: %d; \r\n", 
                                 mode, nodeId, qual, posX, posY, ptX, ptY, heading, turn_angle, tempSegmentIndex);
                                 UART_PutString(output);
-                // for reference, stop mode is only enabled when RPi is at the end of the path/really close to the following target
-                                }
-                            else // if not in format, then just print the entire thing out on the XBee ()
-                            {
-                                snprintf(output, sizeof(output), "Non-telemetry message: %u, %s \r\n", n, lineBuf);
-                                UART_PutString(output);
                             }
-                            lineIndex = 0; // reset the line index to 0 for the next line
+
+            // for reference, stop mode is only enabled when RPi is at the end of the path/really close to the following target
+                            }
+                        else // if not in format, then just print the entire thing out on the XBee ()
+                        {
+                            snprintf(output, sizeof(output), "Non-telemetry message: %u, %s \r\n", n, lineBuf);
+                            UART_PutString(output);
                         }
-                        else if (lineIndex < (LINE_BUF_SIZE - 1)){ // load lineBuf values, as long as we aren't at the end of our line array length
-                            lineBuf[lineIndex++] = c;
-                        }
-                        else{  // this would be to just start over
-                            lineIndex = 0;
-                        }
+                        lineIndex = 0; // reset the line index to 0 for the next line
+                    }
+                    else if (lineIndex < (LINE_BUF_SIZE - 1)){ // load lineBuf values, as long as we aren't at the end of our line array length
+                        lineBuf[lineIndex++] = c;
+                    }
+                    else{  // this would be to just start over
+                        lineIndex = 0;
                     }
                 }
             }
@@ -270,6 +269,7 @@ int main(void)
         }        
 
         if (state == 0 || strcmp(mode, "stop") == 0){ // disabled mode - status light off, motor off
+            state = 0;
             LED_Write(0);
             Servo_PWM_WriteCompare(1360); // center servo
             Motor_PWM_WriteCompare(0);

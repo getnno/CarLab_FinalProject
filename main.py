@@ -40,14 +40,14 @@ time.sleep(2)
 # Binding to exact IP and port voice_commander.py sends to for the microphone
 voice_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 voice_sock.bind(("127.0.0.1", 5005))
-voice_sock.setblocking(False)	# Necessary to prevent the microphone from blocking DWM1001 processing
+voice_sock.setblocking(False)  # Necessary to prevent the microphone from blocking DWM1001 processing
 
 VOICE_MODE_MAP = {
-	"loop around": "loop",
-	"follow me": "follow",
-	"return home": "once", # Change later
-	"find target": "tab",
-	"stop": "stop"
+    "loop around": "loop",
+    "follow me": "follow",
+    "return home": "once", # Change later
+    "find target": "tab",
+    "stop": "stop"
 }
 
 def checkMessage(): #this runs every single loop to check for messages from the PSoC, allowing us to change variables through the XBee and PuTTY on a computer
@@ -83,23 +83,24 @@ def checkMessage(): #this runs every single loop to check for messages from the 
             time.sleep(1)
 
 def grabVoice():
-	try:
-		while True:
-			data, _ = voice_sock.recvfrom(256)
-			cmd = data.decode("utf-8").strip().lower()
-			print("[VOICE RX] Raw packet received: '{}'".format(cmd), flush=True)
-			if cmd in VOICE_MODE_MAP:
-				new_mode = VOICE_MODE_MAP[cmd]
-				pathPlan.mode = new_mode
-				pathPlan.completed = False
-				if new_mode != "stop":
-					pathPlan.defaultMode = new_mode
-				print("Voice setting mode to {}".format(new_mode), flush=True)
-				ser.write("MSG: Voice mode {}\n".format(new_mode).encode("utf-8"))
-			else:
-				print("[VOICE IGNORED] Not in VOICE_MODE_MAP", flush=True)
-	except BlockingIOError:
-		pass
+    try:
+        while True:
+            data, _ = voice_sock.recvfrom(256)
+            cmd = data.decode("utf-8").strip().lower()
+            print("[VOICE RX] Raw packet received: '{}'".format(cmd), flush=True)
+            if cmd in VOICE_MODE_MAP:
+                new_mode = VOICE_MODE_MAP[cmd]
+                if (new_mode != "stop"):
+                    pathPlan.defaultMode = new_mode
+                    pathPlan.reset()
+                else:
+                    pathPlan.mode = new_mode
+                print("Voice setting mode to {}".format(new_mode), flush=True)
+                ser.write("MSG: Voice mode {}\n".format(new_mode).encode("utf-8"))
+            else:
+                print("[VOICE IGNORED] Not in VOICE_MODE_MAP", flush=True)
+    except BlockingIOError:
+        pass
 
 def on_connect(client, userdata, flags, rc):
     global bno, last_car_message_at, started
@@ -150,7 +151,6 @@ def on_message(client, userdata, message):
 
     except Exception as e:
         print("Error formatting: {}".format(e))
-        ser.write("Error formatting: {}\n".format(e).encode('utf-8'))
         return
 
     node_id = message.topic.split('/')[2]
@@ -213,7 +213,7 @@ client.connect(broker_address, port=port)  # connect to broker
 client.loop_start()
 try:
     while True:
-        grabVoice()	# Can test voice reception here before the MQTT/PSoC process starts
+        grabVoice()  # Can test voice reception here before the MQTT/PSoC process starts
         time.sleep(WATCHDOG_INTERVAL)
         if (last_car_message_at is not None
                 and time.monotonic() - last_car_message_at > CAR_MESSAGE_TIMEOUT
