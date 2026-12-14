@@ -6,7 +6,7 @@ from pocketsphinx import Decoder, get_model_path
 
 # Defining location for program here and tying commands.gram to file 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GRAMMAR = os.path.join(HERE, "commands.gram")
+GRAMMAR = os.path.join(HERE, "robot_commands.gram")
 
 # Configuring the Decoder model
 model = get_model_path();

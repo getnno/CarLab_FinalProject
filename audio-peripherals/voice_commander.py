@@ -83,12 +83,12 @@ try:
 					rec.stdout.read(4096)		# flushing the tail end of the wake phrase
 					decoder.start_utt()
 					in_speech = False
-					cmd_deadline = time.time() + 5.0  # Give a 5 second window to speak
+					cmd_deadline = time.time() + 6.0  # Give a 5 second window to speak
 		
 		# 2nd Listen for the actual command
 		else:
 			# Timeout if you said "Carson" and abandoned robot
-			if time.time() > cmd_deadline and not now_speech:
+			if (time.time() > cmd_deadline and not now_speech) or (time.time() > cmd_deadline + 3.0):
 				decoder.end_utt()
 				print("Timed out. Going away now.", flush=True)
 				decoder.set_search("kws")

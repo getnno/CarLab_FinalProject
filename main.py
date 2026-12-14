@@ -5,6 +5,8 @@ import serial
 import time
 import json
 from imu import yaw_setup, yaw_degrees
+import socket
+
 
 CAR_MESSAGE_TIMEOUT = 10.0
 WATCHDOG_INTERVAL = 1.0
@@ -33,6 +35,19 @@ started = False
 # pyserial setup copied from Gemini - just setting things up
 ser = serial.Serial("/dev/ttyACM0", 115200, timeout=1, write_timeout=30, rtscts=False, dsrdtr=False, xonxoff=False)
 time.sleep(2)
+
+# Binding to exact IP and port voice_commander.py sends to for the microphone
+voice_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+voice_sock.bind(("127.0.0.1", 5005))
+voice_sock.setblocking(False)	# Necessary to prevent the microphone from blocking DWM1001 processing
+
+VOICE_MODE_MAP = {
+	"loop around": "loop",
+	"follow me": "follow",
+	"return home": "once", # Change later
+	"find target": "tab",
+	"stop": "stop"
+}
 
 def checkMessage(): #this runs every single loop to check for messages from the PSoC, allowing us to change variables through the XBee and PuTTY on a computer
     #PSoC sends a USBUART stream through a serial port on the Pi, we then read the entire message at once
@@ -65,6 +80,25 @@ def checkMessage(): #this runs every single loop to check for messages from the 
                 ser.write("Error setting mode: {}\n".format(e).encode('utf-8'))
             time.sleep(1)
 
+def grabVoice():
+	try:
+		while True:
+			data, _ = voice_sock.recvfrom(256)
+			cmd = data.decode("utf-8").strip().lower()
+			print("[VOICE RX] Raw packet received: '{}'".format(cmd), flush=True)
+			if cmd in VOICE_MODE_MAP:
+				new_mode = VOICE_MODE_MAP[cmd]
+				pathPlan.mode = new_mode
+				pathPlan.completed = False
+				if new_mode != "stop":
+					pathPlan.defaultMode = new_mode
+				print("Voice setting mode to {}".format(new_mode), flush=True)
+				ser.write("MSG: Voice mode {}\n".format(new_mode).encode("utf-8"))
+			else:
+				print("[VOICE IGNORED] Not in VOICE_MODE_MAP", flush=True)
+	except BlockingIOError:
+		pass
+
 def on_connect(client, userdata, flags, rc):
     global bno, last_car_message_at, started
     print("Connected with result code " + str(rc))
@@ -94,6 +128,11 @@ def on_message(client, userdata, message):
     # Always check for messages from PSoC. 
     # When the car is actually enabled, PSoC can't adjust paramteres so this is a pretty quick loop-the only expected things would be 'r' commands to reset
     checkMessage()
+    # Always check for a voice command from a person
+    grabVoice()
+
+    # formatting code copied from Gemini
+    print("got message on {}".format(message.topic), flush=True)
 
     try: #load the message and decode (code from Gemini)
         raw_str = message.payload.decode('utf-8')
@@ -104,6 +143,7 @@ def on_message(client, userdata, message):
         z = float(data['position']['z'])
         qual = data['position']['quality'] #each message gives us 3d position, quality, and node_id of the module
         if not (np.isfinite(x) and np.isfinite(y)): #this only fires when we get x or y = NaN-meaning that the DWM is not receiving all anchors
+            print("Ignoring message with non-finite coordinates: x={}, y={}".format(x, y), flush=True)
             return
 
     except Exception as e:
@@ -128,21 +168,29 @@ def on_message(client, userdata, message):
         return
 
     if (pathPlan.currentPos is None):
+        print("Waiting for  car position to be available...")
         return
 
     elif (pathPlan.mode == "follow" and pathPlan.tagPos is None):
+        print("Waiting for tag position to be available...")
         return
+
+    pt = [0, 0] # Defauts so "stop" mode doesn't crash
+    angle = 0
 
     if (pathPlan.mode == "once" or pathPlan.mode == "loop"):
         pt, angle, _ = pathPlan.purePursuitStep(pathPlan.currentPos, heading)
+        # print("once or loop!")
     elif (pathPlan.mode == "follow" or pathPlan.mode == "tab"):
         pt, angle = pathPlan.followStep(pathPlan.currentPos, pathPlan.tagPos, heading)
+        # print("follow or there and back step!")
 
     if (pathPlan.completed):
         pathPlan.mode = 'stop'
         pt = [0,0]
         angle = 0
     format_out = "mode: {}, node_id: {}, quality: {}, pos: ({}, {}, {}), pathPoint: ({}, {}), heading: {}, turn_angle: {}, segmentIndex: {};\n".format(pathPlan.mode, node_id, qual, x, y, z, pt[0], pt[1], heading, angle, pathPlan.segmentIndex)
+    # print(format_out)
     ser.write(format_out.encode('utf-8'))
     last_telemetry = format_out
 
@@ -163,25 +211,28 @@ client.connect(broker_address, port=port)  # connect to broker
 client.loop_start()
 try:
     while True:
+        grabVoice()	# Can test voice reception here before the MQTT/PSoC process starts
         time.sleep(WATCHDOG_INTERVAL)
         if (last_car_message_at is not None
                 and time.monotonic() - last_car_message_at > CAR_MESSAGE_TIMEOUT
                 and not stale_connection_reported):
             stale_connection_reported = True
-            if time.monotonic() - last_car_message_at > CAR_MESSAGE_TIMEOUT:
-                if last_telemetry is not None:
-                    stop_telemetry = "mode: stop," + last_telemetry.split(",", 1)[1]
-                    ser.write(stop_telemetry.encode('utf-8'))
-                print("No car location update for {:.0f} seconds; stopping the car and reconnecting MQTT".format(
-                    CAR_MESSAGE_TIMEOUT), flush=True)
-                client.loop_stop()
-                try:
-                    client.reconnect()
-                except Exception as e:
-                    print("MQTT reconnect attempt failed: {}".format(e), flush=True)
-                finally:
-                    client.loop_start()
-            else:
-                stale_connection_reported = False
+            client.loop_stop()
+            try:
+                if time.monotonic() - last_car_message_at > CAR_MESSAGE_TIMEOUT:
+                    print("No car location update for {:.0f} seconds; stopping the car and reconnecting MQTT".format(
+                        CAR_MESSAGE_TIMEOUT), flush=True)
+                    if last_telemetry is not None:
+                        stop_telemetry = "mode: stop," + last_telemetry.split(",", 1)[1]
+                        ser.write(stop_telemetry.encode('utf-8'))
+                    try:
+                        client.reconnect()
+                    except Exception as e:
+                        print("MQTT reconnect attempt failed: {}".format(e), flush=True)
+                else:
+                    stale_connection_reported = False
+            finally:
+                client.loop_start()
 except KeyboardInterrupt:
     client.loop_stop()
+    voice_sock.close()
