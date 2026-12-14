@@ -250,7 +250,6 @@ int main(void)
                                 UART_PutString(output);
                 // for reference, stop mode is only enabled when RPi is at the end of the path/really close to the following target
                                 }
-                            }
                             else // if not in format, then just print the entire thing out on the XBee ()
                             {
                                 snprintf(output, sizeof(output), "Non-telemetry message: %u, %s \r\n", n, lineBuf);

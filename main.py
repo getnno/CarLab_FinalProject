@@ -12,17 +12,17 @@ CAR_MESSAGE_TIMEOUT = 10.0
 WATCHDOG_INTERVAL = 1.0
 
 #predetermined path for the car to follow as a default
-path = np.array([[5,5],[0,5],[0,1.5],[5,1.5]])
-home_path = np.array([[2.5, 2.5], [5, 2.5]])
+path = np.array([[5,5],[1,6.5],[1,3.5],[5,1.5]])
+home_path = np.array([[5.25, 2], [5.25, 0], [5.25, -2]])
 #this is how the car determines which point on the path it wants to go to
 #it finds points on each path segment that are lookAheadDist away from the car
 # see pathplanlite.py for more detials
-lookAheadDist = 2
+lookAheadDist = 1
 heading = 0
 
 #this is the distance from the final point which the car will stop during the "once" mode
 # and the distance from the mobile tag which the car will stop during the "follow" mode
-resetDist = 1.5
+resetDist = 1
 mode = 'loop'
 car_id = "8029" # this is specific to the DWM1001 module and cannot be changed
 tag_id = ["d60c", "5ab1"] #include multiple ones if using the TAB mode (there and back)
