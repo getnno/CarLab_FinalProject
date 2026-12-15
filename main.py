@@ -6,10 +6,14 @@ import time
 import json
 from imu import yaw_setup, yaw_degrees
 import socket
-
+import subprocess
+from pathlib import Path
 
 CAR_MESSAGE_TIMEOUT = 10.0
 WATCHDOG_INTERVAL = 1.0
+
+# audio files for voice feedback
+STOP = Path(__file__).resolve().parent / "level_test.wav"
 
 #predetermined path for the car to follow as a default
 path = np.array([[5,5],[1,6.5],[1,3.5],[5,1.5]])
@@ -23,11 +27,11 @@ heading = 0
 #this is the distance from the final point which the car will stop during the "once" mode
 # and the distance from the mobile tag which the car will stop during the "follow" mode
 resetDist = 1
-mode = 'loop'
+mode = 'stop'
 car_id = "8029" # this is specific to the DWM1001 module and cannot be changed
 tag_id = ["d60c", "8a04"] #include multiple ones if using the TAB mode (there and back)
 pathPlan = pathPlanLite(path, home_path, lookAheadDist, heading, mode, resetDist) #initialize path planning algorithm with the path and other parameters
-
+pathPlan.defaultMode = "loop"
 last_car_message_at = None
 last_telemetry = None
 stale_connection_reported = False
@@ -50,6 +54,10 @@ VOICE_MODE_MAP = {
     "find target": "tab",
     "stop": "stop"
 }
+
+def modeAudio():
+    if (pathPlan.mode == "stop"):
+        subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(STOP)],check=True,)
 
 def checkMessage(): #this runs every single loop to check for messages from the PSoC, allowing us to change variables through the XBee and PuTTY on a computer
     #PSoC sends a USBUART stream through a serial port on the Pi, we then read the entire message at once
@@ -78,6 +86,7 @@ def checkMessage(): #this runs every single loop to check for messages from the 
                 ser.write("MSG: Setting mode to {}\n".format(pathPlan.mode).encode('utf-8'))
                 pathPlan.defaultMode = pathPlan.mode
                 pathPlan.reset() # reset the car to the beginning of the path whenever we change stuff
+                modeAudio()
             except Exception as e:
                 print("Error setting mode: {}".format(e), flush=True)
                 ser.write("Error setting mode: {}\n".format(e).encode('utf-8'))
@@ -94,8 +103,11 @@ def grabVoice():
                 if (new_mode != "stop"):
                     pathPlan.defaultMode = new_mode
                     pathPlan.reset()
+                    if (new_mode == "follow"):
+                        time.sleep(2)
                 else:
                     pathPlan.mode = new_mode
+                modeAudio()
                 print("Voice setting mode to {}".format(new_mode), flush=True)
                 ser.write("MSG: Voice mode {}\n".format(new_mode).encode("utf-8"))
             else:
