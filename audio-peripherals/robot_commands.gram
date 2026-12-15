@@ -1,4 +1,4 @@
 #JSGF V1.0;
 grammar robot;
 
-public <cmd> = loop around | return home | follow me | find target | stop | emergency stop;
+public <cmd> = loop around | return home | follow me | find target | stop | emergency stop | travel;

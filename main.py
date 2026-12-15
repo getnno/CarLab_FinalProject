@@ -44,8 +44,9 @@ voice_sock.setblocking(False)  # Necessary to prevent the microphone from blocki
 
 VOICE_MODE_MAP = {
     "loop around": "loop",
+    "travel": "once",
     "follow me": "follow",
-    "return home": "once", # Change later
+    "return home": "home", # Change later
     "find target": "tab",
     "stop": "stop"
 }
@@ -179,7 +180,7 @@ def on_message(client, userdata, message):
 
     pt = [0, 0] # Defauts so "stop" mode doesn't crash
     angle = 0
-    
+
     if (pathPlan.mode == "once" or pathPlan.mode == "loop" or pathPlan.mode == "back"):
         pt, angle, _ = pathPlan.purePursuitStep(pathPlan.currentPos, heading)
         # print("once or loop!")
