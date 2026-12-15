@@ -84,17 +84,35 @@ try:
 					print("\n[EMERGENCY STOP SENT]", flush=True)
 					decoder.start_utt()
 				else:
-					print("\n I'm awake! Waiting for your command...", flush=True)
+					# print("\n I'm awake! Waiting for your command...", flush=True)
+					# try:
+					# 	subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(CARSON_WAKE)],check=True,)
+					# except Exception as e:
+					# 	print("Error playing wake sound:", e, flush=True)
+					# decoder.set_search("cmd")
+					# rec.stdout.read(4096)		# flushing the tail end of the wake phrase
+					# decoder.start_utt()
+					# in_speech = False
+					# cmd_deadline = time.time() + 6.0  # Give a 5 second window to speak
+		
+					# Ethan update #2
 					try:
-						subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(CARSON_WAKE)],check=True,)
+						wake_audio = subprocess.Popen(["aplay", "-q", "-D", "plughw:2,0", str(CARSON_WAKE)])
+						while wake_audio.poll() is None:
+							if not rec.stdout.read(2048):
+								break
+
+						return_code = wake_audio.wait()
+						if return_code != 0:
+							raise subprocess.CalledProcessError(return_code, wake_audio.args)
 					except Exception as e:
 						print("Error playing wake sound:", e, flush=True)
+
 					decoder.set_search("cmd")
-					rec.stdout.read(4096)		# flushing the tail end of the wake phrase
 					decoder.start_utt()
 					in_speech = False
-					cmd_deadline = time.time() + 6.0  # Give a 5 second window to speak
-		
+					cmd_deadline = time.time() + 6.0
+					print("\n I'm awake! Waiting for your command...", flush=True)
 		# 2nd Listen for the actual command
 		else:
 			# Timeout if you said "Carson" and abandoned robot
