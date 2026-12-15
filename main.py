@@ -62,18 +62,21 @@ VOICE_MODE_MAP = {
 }
 
 def modeAudio():
-    if (pathPlan.mode == "stop"):
-        subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(STOP)],check=True,)
-    elif (pathPlan.mode == "once"):
-        subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(ONCE)],check=True,)
-    elif (pathPlan.mode == "follow"):
-        subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(FOLLOW)],check=True,)
-    elif (pathPlan.mode == "home"):
-        subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(HOME)],check=True,)
-    elif (pathPlan.mode == "tab"):
-        subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(TAB)],check=True,)
-    elif (pathPlan.mode == "loop"):
-        subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(LOOP)],check=True,)
+    try:
+        if (pathPlan.mode == "stop"):
+            subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(STOP)],check=True,)
+        elif (pathPlan.mode == "once"):
+            subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(ONCE)],check=True,)
+        elif (pathPlan.mode == "follow"):
+            subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(FOLLOW)],check=True,)
+        elif (pathPlan.mode == "home"):
+            subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(HOME)],check=True,)
+        elif (pathPlan.mode == "tab"):
+            subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(TAB)],check=True,)
+        elif (pathPlan.mode == "loop"):
+            subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(LOOP)],check=True,)
+    except Exception as e:
+        print("Error playing mode audio:", e, flush=True)
 
 def checkMessage(): #this runs every single loop to check for messages from the PSoC, allowing us to change variables through the XBee and PuTTY on a computer
     #PSoC sends a USBUART stream through a serial port on the Pi, we then read the entire message at once

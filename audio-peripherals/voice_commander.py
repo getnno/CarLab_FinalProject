@@ -5,11 +5,17 @@ import socket
 import subprocess
 import time
 from pocketsphinx import Decoder, get_model_path
+from pathlib import Path
 
 # Defining location for program here and tying commands.gram to file 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GRAMMAR = os.path.join(HERE, "robot_commands.gram")
 KEYWORDS = os.path.join(HERE, "keywords.list")
+
+CARSON_WAKE = Path(__file__).resolve().parent / "audio_commands/HeyCarson.wav"
+NO = Path(__file__).resolve().parent / "audio_commands/No.wav"
+
+
 
 # Create a UDP socket for the robot (fire-and-forget; never blocks if main.py isn't running yet)
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -79,6 +85,10 @@ try:
 					decoder.start_utt()
 				else:
 					print("\n I'm awake! Waiting for your command...", flush=True)
+					try:
+						subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(CARSON_WAKE)],check=True,)
+					except Exception as e:
+						print("Error playing wake sound:", e, flush=True)
 					decoder.set_search("cmd")
 					rec.stdout.read(4096)		# flushing the tail end of the wake phrase
 					decoder.start_utt()
@@ -91,6 +101,10 @@ try:
 			if (time.time() > cmd_deadline and not now_speech) or (time.time() > cmd_deadline + 3.0):
 				decoder.end_utt()
 				print("Timed out. Going away now.", flush=True)
+				try:
+					subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(NO)],check=True,)
+				except Exception as e:
+					print("Error playing wake sound:", e, flush=True)
 				decoder.set_search("kws")
 				decoder.start_utt()
 				in_speech = False
