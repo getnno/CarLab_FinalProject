@@ -120,10 +120,24 @@ def grabVoice():
             if cmd in VOICE_MODE_MAP:
                 new_mode = VOICE_MODE_MAP[cmd]
                 if (new_mode != "stop"):
+                    #pathPlan.defaultMode = new_mode
+                    #pathPlan.reset()
+                    #if (new_mode == "follow"):
+                    #    time.sleep(2)
+
+                    # Ethan edit
+                    if (new_mode == "tab"):
+                        if (pathPlan.selTag == 1):
+                            pathPlan.selTag = 2
+                        else:
+                            pathPlan.selTag = 1
+                        pathPlan.tagPos = None
+
                     pathPlan.defaultMode = new_mode
                     pathPlan.reset()
-                    if (new_mode == "follow"):
+                    if new_mode == "follow":
                         time.sleep(2)
+
                     modeAudio()
                 else:
                     pathPlan.mode = new_mode
@@ -206,7 +220,7 @@ def on_message(client, userdata, message):
         print("Waiting for  car position to be available...")
         return
 
-    elif (pathPlan.mode == "follow" and pathPlan.tagPos is None):
+    elif (pathPlan.mode in ("follow", "tab") and pathPlan.tagPos is None):
         print("Waiting for tag position to be available...")
         return
 

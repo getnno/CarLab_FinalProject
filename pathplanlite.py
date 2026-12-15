@@ -164,11 +164,11 @@ class pathPlanLite:
         # if within resetDist and in "tab" mode, switch to the other tag
         # if in "tab" or "follow" mode, and within resetDist, also stop the car
         if (dist(currentPos, targetPos) <= self.resetDist):
-            if (self.mode == "tab" and self.completed == False):
-                if (self.selTag == 1):
-                    self.selTag = 2
-                else:
-                    self.selTag = 1
+            #if (self.mode == "tab" and self.completed == False):
+            #   if (self.selTag == 1):
+            #        self.selTag = 2
+            #    else:
+            #        self.selTag = 1
             self.completed = True
 
         else:
