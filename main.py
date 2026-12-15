@@ -25,7 +25,7 @@ heading = 0
 resetDist = 1
 mode = 'loop'
 car_id = "8029" # this is specific to the DWM1001 module and cannot be changed
-tag_id = ["d60c", "5ab1"] #include multiple ones if using the TAB mode (there and back)
+tag_id = ["d60c", "8a04"] #include multiple ones if using the TAB mode (there and back)
 pathPlan = pathPlanLite(path, home_path, lookAheadDist, heading, mode, resetDist) #initialize path planning algorithm with the path and other parameters
 
 last_car_message_at = None
