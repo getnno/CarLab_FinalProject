@@ -12,8 +12,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GRAMMAR = os.path.join(HERE, "robot_commands.gram")
 KEYWORDS = os.path.join(HERE, "keywords.list")
 
-CARSON_WAKE = Path(__file__).resolve().parent / "audio_commands/HeyCarson.wav"
-NO = Path(__file__).resolve().parent / "audio_commands/No.wav"
+CARSON_WAKE = Path(__file__).resolve().parent / "audio_files/HeyCarson.wav"
+NO = Path(__file__).resolve().parent / "audio_files/No.wav"
 
 
 
