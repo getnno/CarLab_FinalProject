@@ -179,7 +179,7 @@ def on_message(client, userdata, message):
 
     pt = [0, 0] # Defauts so "stop" mode doesn't crash
     angle = 0
-
+    
     if (pathPlan.mode == "once" or pathPlan.mode == "loop" or pathPlan.mode == "back"):
         pt, angle, _ = pathPlan.purePursuitStep(pathPlan.currentPos, heading)
         # print("once or loop!")
@@ -189,8 +189,6 @@ def on_message(client, userdata, message):
 
     if (pathPlan.completed):
         pathPlan.mode = 'stop'
-        pt = [0,0]
-        angle = 0
     format_out = "mode: {}, node_id: {}, quality: {}, pos: ({}, {}, {}), pathPoint: ({}, {}), heading: {}, turn_angle: {}, segmentIndex: {};\n".format(pathPlan.mode, node_id, qual, x, y, z, pt[0], pt[1], heading, angle, pathPlan.segmentIndex)
     # print(format_out)
     ser.write(format_out.encode('utf-8'))
