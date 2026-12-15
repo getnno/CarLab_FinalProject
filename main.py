@@ -17,7 +17,7 @@ STOP = Path(__file__).resolve().parent / "Audio/Stop.wav"
 ONCE = Path(__file__).resolve().parent / "Audio/Once.wav"
 TAB = Path(__file__).resolve().parent / "Audio/Tab.wav"
 FOLLOW = Path(__file__).resolve().parent / "Audio/Follow.wav"
-HOME = Path(__file__).resolve().parent / "Audio/Home.wav"
+BACK = Path(__file__).resolve().parent / "Audio/Home.wav"
 LOOP = Path(__file__).resolve().parent / "Audio/Loop.wav"
 
 
@@ -56,7 +56,7 @@ VOICE_MODE_MAP = {
     "loop around": "loop",
     "travel": "once",
     "follow me": "follow",
-    "return home": "home", # Change later
+    "return home": "back", # Change later
     "find target": "tab",
     "stop": "stop"
 }
@@ -69,8 +69,8 @@ def modeAudio():
             subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(ONCE)],check=True,)
         elif (pathPlan.mode == "follow"):
             subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(FOLLOW)],check=True,)
-        elif (pathPlan.mode == "home"):
-            subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(HOME)],check=True,)
+        elif (pathPlan.mode == "back"):
+            subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(BACK)],check=True,)
         elif (pathPlan.mode == "tab"):
             subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(TAB)],check=True,)
         elif (pathPlan.mode == "loop"):
