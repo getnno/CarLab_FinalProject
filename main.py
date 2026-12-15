@@ -13,7 +13,13 @@ CAR_MESSAGE_TIMEOUT = 10.0
 WATCHDOG_INTERVAL = 1.0
 
 # audio files for voice feedback
-STOP = Path(__file__).resolve().parent / "level_test.wav"
+STOP = Path(__file__).resolve().parent / "Audio/Stop.wav"
+ONCE = Path(__file__).resolve().parent / "Audio/Once.wav"
+TAB = Path(__file__).resolve().parent / "Audio/Tab.wav"
+FOLLOW = Path(__file__).resolve().parent / "Audio/Follow.wav"
+HOME = Path(__file__).resolve().parent / "Audio/Home.wav"
+LOOP = Path(__file__).resolve().parent / "Audio/Loop.wav"
+
 
 #predetermined path for the car to follow as a default
 path = np.array([[5,5],[1,6.5],[1,3.5],[5,1.5]])
@@ -58,6 +64,16 @@ VOICE_MODE_MAP = {
 def modeAudio():
     if (pathPlan.mode == "stop"):
         subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(STOP)],check=True,)
+    elif (pathPlan.mode == "once"):
+        subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(ONCE)],check=True,)
+    elif (pathPlan.mode == "follow"):
+        subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(FOLLOW)],check=True,)
+    elif (pathPlan.mode == "home"):
+        subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(HOME)],check=True,)
+    elif (pathPlan.mode == "tab"):
+        subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(TAB)],check=True,)
+    elif (pathPlan.mode == "loop"):
+        subprocess.run(["aplay", "-q", "-D", "plughw:2,0", str(LOOP)],check=True,)
 
 def checkMessage(): #this runs every single loop to check for messages from the PSoC, allowing us to change variables through the XBee and PuTTY on a computer
     #PSoC sends a USBUART stream through a serial port on the Pi, we then read the entire message at once
@@ -105,9 +121,10 @@ def grabVoice():
                     pathPlan.reset()
                     if (new_mode == "follow"):
                         time.sleep(2)
+                    modeAudio()
                 else:
                     pathPlan.mode = new_mode
-                modeAudio()
+                    pathPlan.stopNotif = True
                 print("Voice setting mode to {}".format(new_mode), flush=True)
                 ser.write("MSG: Voice mode {}\n".format(new_mode).encode("utf-8"))
             else:
@@ -206,6 +223,9 @@ def on_message(client, userdata, message):
     # print(format_out)
     ser.write(format_out.encode('utf-8'))
     last_telemetry = format_out
+    if (pathPlan.mode == "stop" and pathPlan.stopNotif):
+        pathPlan.stopNotif = False
+        modeAudio()
 
 
 broker_address = "localhost"  # Broker address

@@ -103,6 +103,7 @@ class pathPlanLite:
         self.currentPos = None
         self.tagPos = None
         self.selTag = 1 #used to select between multiple tags when on "tab" (there and back) mode
+        self.stopNotif = False #used to notify when the car is stopped with a new message
         self.pathSel = 0 #0 means the main path, 1 means the return path for "back" mode
     def reset(self):
         self.segmentIndex = 0 # reset the segment back to the start
