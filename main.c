@@ -255,8 +255,8 @@ int main(void)
                             }
                         else // if not in format, then just print the entire thing out on the XBee ()
                         {
-                            snprintf(output, sizeof(output), "Non-telemetry message: %u, %s \r\n", n, lineBuf);
-                            UART_PutString(output);
+                            // snprintf(output, sizeof(output), "Non-telemetry message: %u, %s \r\n", n, lineBuf);
+                            // UART_PutString(output);
                         }
                         lineIndex = 0; // reset the line index to 0 for the next line
                     }
