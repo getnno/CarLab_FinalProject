@@ -52,15 +52,17 @@ voice_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 voice_sock.bind(("127.0.0.1", 5005))
 voice_sock.setblocking(False)  # Necessary to prevent the microphone from blocking DWM1001 processing
 
+# Command list from the voice_commander.py mapped to commands here
 VOICE_MODE_MAP = {
     "loop around": "loop",
     "travel": "once",
     "follow me": "follow",
-    "return home": "back", # Change later
+    "return home": "back", 
     "find target": "tab",
     "stop": "stop"
 }
 
+# Different audio files that can be played based on the command
 def modeAudio():
     try:
         if (pathPlan.mode == "stop"):
@@ -111,6 +113,7 @@ def checkMessage(): #this runs every single loop to check for messages from the 
                 ser.write("Error setting mode: {}\n".format(e).encode('utf-8'))
             time.sleep(1)
 
+# Receives voice from voice_commander.py and processes it here
 def grabVoice():
     try:
         while True:
