@@ -100,6 +100,7 @@ int main(void)
     float servo_duty = 0.0f;
     
     char c; // used for updated parameters via PuTTY
+    float t; // time for telemetry purposes
     
     
     CyGlobalIntEnable; /* Enable global interrupts. */
@@ -119,6 +120,7 @@ int main(void)
     
     for(;;)
     { // every loop, check to see what is in the buffer from the XBee
+        t = Timer_GetTime(); // or something like that 
         while (UART_GetRxBufferSize() > 0u) {
             c = (char)UART_GetChar(); // reset if 'r' is typed by Xbee
             if (c == 'r') {
@@ -243,8 +245,9 @@ int main(void)
                                 state = 0;
                             }
                             if (state == 1){
-                                snprintf(output, sizeof(output), "mode: %s, node_id: %s, quality: %d, pos: (%.3f, %.3f), pathPoint: (%.3f, %.3f), heading: %.3f, turn_angle: %.3f, segmentIndex: %d; \r\n", 
-                                mode, nodeId, qual, posX, posY, ptX, ptY, heading, turn_angle, tempSegmentIndex);
+                                // snprintf(output, sizeof(output), "mode: %s, node_id: %s, quality: %d, pos: (%.3f, %.3f), pathPoint: (%.3f, %.3f), heading: %.3f, turn_angle: %.3f, segmentIndex: %d; \r\n", 
+                                // mode, nodeId, qual, posX, posY, ptX, ptY, heading, turn_angle, tempSegmentIndex);
+                                snprintf(output, sizeof(output, "%s, %s, %.3f, %.3f, %.3f, %.3f, %.3f, %d \r\n", mode, nodeId, posX, posY, ptX, ptY, turn_angle, tempSegmentIndex))
                                 UART_PutString(output);
                             }
 
@@ -252,8 +255,8 @@ int main(void)
                             }
                         else // if not in format, then just print the entire thing out on the XBee ()
                         {
-                            snprintf(output, sizeof(output), "Non-telemetry message: %u, %s \r\n", n, lineBuf);
-                            UART_PutString(output);
+                            // snprintf(output, sizeof(output), "Non-telemetry message: %u, %s \r\n", n, lineBuf);
+                            // UART_PutString(output);
                         }
                         lineIndex = 0; // reset the line index to 0 for the next line
                     }
